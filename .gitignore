@@ -1,0 +1,30 @@
+# Dependencias y recursos generados
+node_modules/
+dist/
+public/ocr/
+
+# Variables locales y credenciales (solo la plantilla se versiona)
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Caches y resultados de pruebas
+.cache/
+.vite/
+.vitest/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Temporales y metadatos de compilacion
+tmp/
+temp/
+*.tmp
+*.temp
+*.log
+*.tsbuildinfo

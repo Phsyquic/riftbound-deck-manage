@@ -1,0 +1,662 @@
+AUDITORÍA Y PLAN DE DESARROLLO — RIFTBOUND DECK MANAGER
+Fecha de la auditoría: 24 de noviembre de 2026
+Proyecto: <ruta-local-del-repositorio>
+
+La aplicación tiene una base local sólida y reutilizable, pero todavía no cumple los requisitos obligatorios de la prueba técnica. Los principales bloqueos son Next.js, persistencia en Supabase/Firebase, configuración reproducible de agentes y entrega mediante GitHub y una URL pública.
+
+Durante la auditoría no se modificaron archivos, instalaron dependencias, alteraron datos persistentes ni realizaron despliegues. Este archivo es la exportación del informe solicitada posteriormente por el usuario; no supone el inicio de la implementación.
+
+======================================================================
+1. RESUMEN EJECUTIVO
+======================================================================
+
+QUÉ HACE ACTUALMENTE
+
+Es una aplicación React que permite importar, revisar, guardar y organizar mazos de Riftbound en el navegador. Incluye:
+
+- Importación de texto, Markdown y capturas mediante OCR local.
+- Edición de seis secciones: leyenda, campeón, mazo principal, campos de batalla, runas y sideboard.
+- Biblioteca con búsqueda, ordenación, duplicado y eliminación.
+- Visor de cartas, ampliación, exportación TXT y copia al portapapeles.
+- Copias JSON con restauración transaccional.
+- Catálogo e imágenes almacenados en IndexedDB.
+
+IndexedDB sí es persistencia real, pero es local al navegador y no satisface el requisito específico de Supabase o Firebase.
+
+TECNOLOGÍAS VERIFICADAS
+
+Las versiones instaladas coinciden con el archivo de bloqueo:
+
+| Área | Tecnología actual |
+| --- | --- |
+| Frontend | React / React DOM 19.3.1 |
+| Lenguaje | TypeScript 5.9.3, modo estricto |
+| Desarrollo y compilación | Vite 6.4.6 |
+| Persistencia | Dexie 4.4.7, IndexedDB |
+| Consultas reactivas | dexie-react-hooks 1.1.7 |
+| OCR | Tesseract.js 7.0.0 |
+| Iconos | lucide-react 0.468.0 |
+| Tests | Vitest 4.1.12, fake-indexeddb 6.2.8 |
+| E2E | Playwright 1.65.1, configurado para Edge |
+| Entorno observado | Node 20.17.0, npm 10.8.2 |
+| Codex CLI observado | 0.153.0 |
+
+No hay Next.js, servidor propio, autenticación ni cliente Supabase/Firebase.
+
+COMPROBACIONES REALIZADAS Y LÍMITES
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| TypeScript | Correcto, mediante tsc --noEmit --incremental false. Solo cubre src, según la configuración actual. |
+| Vitest | 71 tests aprobados, 4 archivos. Ejecución programática sin caché ni cobertura escrita. |
+| Compilación Vite | Correcta en memoria, con write: false. No se regeneró dist. |
+| Tamaño generado | JavaScript: 398.493 bytes; CSS: 23.060 bytes, sin comprimir. |
+| Catálogo real | HTTP 200. El adaptador procesó 1.732 impresiones y obtuvo 1.112 cartas únicas con referencia de imagen. No se guardaron datos. |
+| Dependencias | La consulta directa al servicio de avisos de npm devolvió cero avisos para las versiones enviadas. No equivale a una auditoría integral de seguridad. |
+| Secretos | Sin coincidencias en el escaneo por patrones de 32 archivos de código/configuración/documentación. No hay historial Git disponible para revisar. |
+| Git | git status devuelve que esta carpeta no es un repositorio Git. |
+| Archivos | La comparación de huellas de 88 archivos durante la auditoría no detectó cambios, altas ni eliminaciones. |
+| Lint | No hay ESLint ni script de lint. |
+| E2E | No ejecutados en esta auditoría: generan capturas, resultados y perfiles temporales, incompatibles con la restricción de no escribir archivos. |
+| Diseño | Revisados CSS y capturas existentes; estas últimas son evidencia histórica, no una ejecución actual. |
+| Producción | Sin URL identificada; no verificable. |
+| Autenticación, RLS y base remota | No implementadas; no verificables en ejecución. |
+
+No se ejecutó literalmente npm run build: genera artefactos. Se comprobaron TypeScript y la compilación por separado, sin escritura.
+
+FORTALEZAS
+
+1. Separación razonable entre componentes, modelos y servicios.
+2. Parser con bastantes formatos y una batería útil de regresiones.
+3. Tratamiento prudente de nombres dudosos: conserva el original y exige revisión.
+4. Backups con validación y transacciones.
+5. OCR local con progreso, cancelación y liberación de workers.
+6. Caché de imágenes, peticiones compartidas y concurrencia limitada.
+7. README detallado y honesto sobre las limitaciones del producto local.
+8. Aspecto visual coherente en las capturas existentes: conviene conservarlo.
+
+PRINCIPALES CARENCIAS
+
+- Arquitectura exclusivamente cliente.
+- Ausencia de varios requisitos eliminatorios de la prueba.
+- Validación de composición muy limitada.
+- Sin integración continua ni lint.
+- Sin configuración de agentes dentro del proyecto.
+- Navegación sin rutas.
+- Defectos concretos que no detectan los tests existentes.
+- Falta de verificación actual en navegador y producción.
+
+PREPARACIÓN ESTIMADA: 35 %
+
+Es una estimación de preparación para esta entrega, no una probabilidad de aprobar:
+
+| Dimensión | Peso | Puntuación estimada |
+| --- | --- | --- |
+| Funcionalidad reutilizable | 25 | 18 |
+| Calidad y verificación | 20 | 12 |
+| Next.js | 15 | 0 |
+| Base remota y aislamiento | 15 | 0 |
+| Agentes reproducibles | 10 | 2 |
+| GitHub y producción | 10 | 0 |
+| Documentación y preparación de secretos | 5 | 3 |
+| Total | 100 | 35 |
+
+La utilidad del producto local está bastante más avanzada que su preparación como entrega Full Stack.
+
+======================================================================
+2. TABLA DE FUNCIONALIDADES
+======================================================================
+
+Cómo interpretar los estados: «Completa» indica cobertura funcional identificada en código para el alcance descrito; la columna de evidencia diferencia lectura de ejecución. No significa que haya pasado E2E durante esta auditoría.
+
+- C: comprobado por código.
+- T: comportamiento cubierto por los tests ejecutados.
+- R: comprobación específica ejecutada durante la auditoría.
+- NV: funcionamiento actual en navegador o servicio no verificado.
+
+Los esfuerzos son de corrección o ampliación, en horas de trabajo técnico. Los esfuerzos compartidos no deben sumarse varias veces.
+
+Referencias utilizadas en las tablas (rutas relativas a la carpeta del proyecto):
+
+| Referencia | Archivo |
+| --- | --- |
+| App | src/App.tsx |
+| Editor | src/components/DeckEditor.tsx |
+| Visor | src/components/DeckViewer.tsx |
+| Importador | src/components/ImportPanel.tsx |
+| Parser | src/services/parser.ts |
+| Catálogo | src/services/catalog.ts |
+| Mazos | src/services/decks.ts |
+| Backup | src/services/backup.ts |
+| Modelo | src/models/types.ts |
+
+GESTIÓN DE MAZOS
+
+| Funcionalidad | Estado y evidencia | Archivos | Problema o pendiente | Prioridad | Esfuerzo |
+| --- | --- | --- | --- | --- | --- |
+| Crear mazos | Parcial · C | App:369, Mazos:27 | Crear manualmente desaparece cuando hay resultados en biblioteca. | P1 | 1–2 h |
+| Editar | Completa · C/T; UI NV | Editor, Mazos:4 | Validación concentrada en interfaz; falta frontera compartida. | P1 | 3–5 h |
+| Eliminar | Completa · C/T; UI NV | App:575, Mazos:12 | Mejorar accesibilidad de confirmación y verificar errores. | P1 | 1–3 h |
+| Duplicar | Completa · C/T; UI NV | Mazos:15 | IDs independientes comprobados; falta prueba actual de interfaz. | P1 | 1–2 h |
+| Listado | Completa · C; UI NV | App:287 | No distingue carga inicial de biblioteca vacía. | P1 | 2–4 h |
+| Detalle | Completa · C; UI NV | Visor, App:415 | Sin URL propia. | P0, dentro de Next | 2–4 h |
+| Nombre y descripción | Completa mediante nombre/notas · C | Editor:240 | Límites y validación no compartidos con persistencia. | P1 | 2–3 h |
+| Clasificación por leyenda | Parcial · C/T | Mazos:8, Modelo | Deriva la primera entrada; sin clasificación estructurada. | P1 | 2–4 h |
+| Clasificación por dominios | No implementada · C | Modelo, App | Dominios disponibles por carta, no como organización de mazos. | P2 | 3–5 h |
+| Clasificación por set | No implementada · C | Modelo, Catálogo | El adaptador/modelo no conservan el set. | P2 | 4–8 h |
+| Main deck | Completa como edición libre · C/T | Editor, Parser | Sin legalidad competitiva. | P1 | Motor compartido |
+| Sideboard | Completa como edición libre · C/T | Editor, Parser | Sin restricciones de construcción. | P1 | Motor compartido |
+| Runas | Completa como edición libre · C/T | Editor, Parser:135 | Comprueba tipo, no composición legal. | P1 | Motor compartido |
+| Campos de batalla | Completa como edición libre · C/T | Editor, Parser:133 | Sin cardinalidad ni unicidad legal. | P1 | Motor compartido |
+| Modificar cantidades | Completa para edición · C | Editor:32 | Rango genérico 1–999; no límite de copias. | P1 | 2–4 h |
+| Mostrar imágenes | Parcial · C/T; navegador NV | src/components/CardArtwork.tsx, src/services/images.ts | Caché corrupta no se recupera; disponibilidad exterior variable. | P1 | 3–6 h |
+
+IMPORTACIÓN Y EXPORTACIÓN
+
+| Funcionalidad | Estado y evidencia | Archivos | Problema o pendiente | Prioridad | Esfuerzo |
+| --- | --- | --- | --- | --- | --- |
+| Importar texto | Defectuosa en casos concretos · C/T/R | Parser | constructor genera una sección inválida; Campeón no se reconoce. | P1 | 2–4 h |
+| Importar imágenes | Parcial · C/T; OCR real NV | Importador, src/services/ocr.ts | Puede sobrescribir texto editado; cancelación inicial incompleta. | P1 | 4–8 h |
+| Interpretar nombres/cantidades | Parcial · C/T | Parser, Catálogo | Buen soporte de formatos; faltan diagnósticos estructurados y límites. | P1 | 3–6 h |
+| Detectar desconocidas | Completa · C/T | Catálogo, Editor | Sugerencias y aceptación explícita existentes. | P1 | 1–2 h de validación |
+| Gestionar errores | Parcial · C/T | Importador, App, Editor | Faltan casos de almacenamiento, entrada masiva y carreras. | P1 | 3–5 h |
+| Exportar TXT | Completa · C/T | Backup:109 | Roundtrip básico comprobado; descarga real actual NV. | P1 | 1–2 h |
+| Compartir | Parcial · C | Visor | Copiar/descargar sí; enlace público no. | P2 | 6–10 h |
+| Backup/restauración JSON | Defectuosa en límites · C/T/R | Backup, Mazos | Puede generar datos que su restauración rechaza. | P1 | 3–5 h |
+
+BÚSQUEDA Y ORGANIZACIÓN
+
+| Funcionalidad | Estado y evidencia | Archivos | Problema o pendiente | Prioridad | Esfuerzo |
+| --- | --- | --- | --- | --- | --- |
+| Buscar mazos por nombre | Completa · C; UI NV | App:132 | También busca leyenda y notas. | P1 | 1–2 h de validación |
+| Filtrar por leyenda | Parcial · C | App:132 | Búsqueda libre, sin filtro dedicado. | P2 | 2–3 h |
+| Filtrar por dominio | No implementada · C | App, Modelo | Requiere derivación consistente del dominio del mazo. | P2 | 3–5 h |
+| Filtrar por set | No implementada · C | App, Modelo | Requiere ampliar catálogo y definir semántica del filtro. | P2 | 4–8 h |
+| Ordenar | Parcial · C | App:138, Backup:11 | Nombre/fecha disponibles; fechas importadas heterogéneas pueden ordenar mal. | P1 | 1–3 h |
+| Favoritos | No implementada · C | Modelo | Falta campo y operación. | P2 | 2–4 h |
+| Buscar cartas | Parcial · C/T | Editor, Catálogo | Autocompletado/sugerencias; sin explorador independiente. | P2 | 4–6 h |
+| Filtrar características | No implementada · C | Editor, Modelo | Faltan filtros y algunos metadatos. | P2 | 4–8 h |
+
+VALIDACIÓN DE MAZOS
+
+| Funcionalidad | Estado y evidencia | Archivos | Problema o pendiente | Prioridad | Esfuerzo |
+| --- | --- | --- | --- | --- | --- |
+| Número de cartas | No implementada como regla · C | Editor:187,258 | Muestra sumas; no determina legalidad. | P1 | Compartido |
+| Límite de copias | No implementada · C | Parser, Editor | No agrega copias entre filas/secciones. | P1 | Compartido |
+| Restricciones de dominios | No implementada · C | Parser | Datos por carta existen, reglas no. | P1 | Compartido |
+| Sideboard | No implementada como validación · C | Parser:121 | Sin rama específica. | P1 | Compartido |
+| Leyenda y campeón | Parcial · C | Parser:126 | Comprueba tipo; faltan cardinalidad y relación entre ambos. | P1 | Compartido |
+| Runas y campos | Parcial · C | Parser:133 | Solo tipo. | P1 | Compartido |
+| Errores comprensibles | Parcial · C | Editor:79 | Mensajes útiles para nombre/tipo; no explica legalidad. | P1 | Compartido |
+
+Estimación conjunta del primer motor de reglas: 14–24 h, además de 3–5 h para fijar formato, fuentes, excepciones y datos necesarios.
+
+USUARIOS Y PERSISTENCIA
+
+| Funcionalidad | Estado | Archivos | Problema o pendiente | Prioridad | Esfuerzo |
+| --- | --- | --- | --- | --- | --- |
+| Registro/login | No implementada | App, Modelo | Añadir si se adopta la arquitectura recomendada. | P0 condicionado a auth | 6–10 h |
+| Logout | No implementada | App | Invalidar sesión y limpiar estado privado. | P0 con auth | Incluido |
+| Persistencia local | Completa · C/T | src/services/database.ts | Pruebas con IndexedDB simulado; navegador actual NV. | Conservar | — |
+| Supabase/Firebase | No implementada | Sin integración | Obligatorio para la prueba. | P0 | 12–20 h con CRUD |
+| Asociación a usuarios | No implementada | Modelo | Sin propietario ni sesión. | P0 con auth | Incluido |
+| Protección entre usuarios | No implementada | Sin backend/RLS | Exige políticas y pruebas de acceso cruzado. | P0 con auth | 4–6 h adicionales |
+| Cuenta de demostración | No implementada; hoy innecesaria | — | Prepararla si se incorpora login. | P0 con auth | 1–2 h |
+
+EXPERIENCIA DE USUARIO
+
+| Funcionalidad | Estado | Evidencia | Pendiente | Prioridad | Esfuerzo |
+| --- | --- | --- | --- | --- | --- |
+| Diseño profesional/coherente | Parcial | CSS y capturas históricas | Buena base; verificar estado actual. | P1 | 2–4 h |
+| Móvil/tablet/escritorio | Parcial | Media queries y tests escritos | Tablet, zoom y motores adicionales sin comprobar. | P1 | 3–5 h |
+| Carga | Parcial | OCR, catálogo y guardado | Falta carga inicial de datos diferenciada. | P1 | 2–4 h |
+| Vacíos | Completa por código | App, Editor, Visor | Separarlos de carga/error. | P1 | Incluido |
+| Errores | Parcial | ErrorBoundary y avisos | El visor presenta algunos fallos con estilo de éxito. | P1 | 1–3 h |
+| Confirmaciones destructivas | Completa por código | src/components/ConfirmDialog.tsx, App | Falta nombre accesible del diálogo genérico. | P1 | 1–2 h |
+| Notificaciones de éxito | Completa por código | App | Unificar variantes semánticas. | P1 | 1–2 h |
+| Formularios | Parcial | Editor | Solo cliente; faltan invariantes comunes y servidor. | P0 al añadir backend | 3–5 h |
+| Navegación | Parcial | App | Sin URLs, Atrás/Adelante ni acceso directo al detalle. | P0 dentro de Next | Compartido |
+| Accesibilidad básica | Parcial | Labels, alt, foco, diálogos | Estado de navegación, asociación de errores y teclado pendientes. | P1 | 4–6 h |
+
+Funcionalidades adicionales que conservaría: texto original de importación, aliases del catálogo, revisión manual de coincidencias, ampliación de ilustraciones, caché offline, petición de almacenamiento persistente, migración Dexie v1→v2 y restauración sin sobrescribir mazos existentes.
+
+======================================================================
+3. CUMPLIMIENTO DE LA PRUEBA TÉCNICA
+======================================================================
+
+| Requisito obligatorio | Situación actual | Qué falta |
+| --- | --- | --- |
+| Next.js | No cumple | Migrar la estructura de ejecución y navegación conservando React y servicios. |
+| Orquestador con AGENTS.md | No cumple en el proyecto | Archivo con delegación, criterios de aceptación y aprobación. |
+| Develop con instrucciones propias | No cumple en el proyecto | Markdown y definición funcional de agente. |
+| Testing independiente | No cumple de forma reproducible | Instrucciones, definición y evidencias del ciclo de revisión/corrección. |
+| Supabase o Firebase gratuito | No cumple | Proyecto, esquema, integración y pruebas. |
+| Despliegue gratuito | No verificable | No hay configuración o URL identificadas. |
+| URL pública sin autenticación Vercel | No verificable | Desplegar y comprobar acceso externo sin sesión. |
+| GitHub accesible a evaluadores | No verificable | Esta carpeta no contiene .git; no hay remoto identificable. |
+| Sin secretos en repositorio | Parcialmente comprobado | Sin hallazgos locales; falta historial y controles preventivos. |
+| Credenciales de prueba si hay auth | No aplica actualmente | Obligatorio si se añade autenticación. |
+
+La autenticación de la aplicación y la protección de Vercel son cosas distintas: puede existir login de usuario, pero la URL entregada no debe exigir una cuenta de Vercel. La protección se configura por entorno y debe comprobarse explícitamente.
+
+Fuente: Documentación de Vercel Authentication
+https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication
+
+EVALUACIÓN REAL DE AGENTES
+
+No se han encontrado AGENTS.md, instrucciones Develop/Testing ni configuración .codex dentro del proyecto.
+
+Durante esta auditoría sí se han ejecutado dos subagentes reales:
+
+- Develop: revisión de interfaz, funcionalidades y riesgos de migración.
+- Testing: revisión independiente de tests, servicios y defectos.
+- Orquestador: coordinación, contraste, ejecución de comprobaciones y síntesis.
+
+Esto demuestra delegación disponible en esta sesión. No demuestra que el repositorio tenga agentes configurados ni que se haya realizado un ciclo implementación → fallo → corrección → validación. No había autorización para implementar.
+
+Propuesta de configuración, pendiente de crear:
+
+AGENTS.md
+docs/agents/develop.md
+docs/agents/testing.md
+.codex/config.toml
+.codex/agents/develop.toml
+.codex/agents/testing.toml
+docs/agent-runs/
+
+La documentación actual admite agentes personalizados mediante TOML con name, description y developer_instructions. Los Markdown contendrían las directrices extensas y los TOML ordenarían leerlas. Dejaría modelo y esfuerzo heredados. Las instrucciones de Testing no constituyen por sí mismas un aislamiento de permisos.
+
+Fuente: OpenAI Docs: subagentes
+https://learn.chatgpt.com/docs/agent-configuration/subagents
+
+Antes de darlo por terminado habría que comprobar que el cliente usado carga esas definiciones y ejecutar una tarea real. La versión de CLI observada es 0.153.0; no se han validado archivos de configuración todavía inexistentes.
+
+Contrato propuesto:
+
+| Agente | Responsabilidad | Entrega exigida |
+| --- | --- | --- |
+| Orquestador | Define alcance, dependencias, aceptación; delega y resuelve discrepancias. | Tarea identificada y decisión final razonada. |
+| Develop | Implementa y corrige; cumple las directrices de Testing. | Cambios, explicación y comprobaciones propias. |
+| Testing | Revisa independientemente; reproduce y comunica fallos; no corrige código funcional. | Aprobación o rechazo con evidencias. |
+
+Cada iteración debe registrar tarea, commit revisado, comandos, resultados, fallos y nueva validación. No se deben fabricar fallos ni presentar esta auditoría como una implementación ya validada.
+
+======================================================================
+4. PROBLEMAS TÉCNICOS
+======================================================================
+
+CRÍTICOS PARA LA ENTREGA
+
+C1. Falta Next.js.
+package.json:6 configura Vite. Es un bloqueo contractual, no un defecto de Vite.
+
+C2. Falta la base de datos exigida.
+src/services/database.ts:3 define únicamente Dexie. No hay persistencia remota, esquema SQL, reglas Firebase o RLS.
+
+C3. Falta una entrega reproducible.
+No hay Git local, CI, configuración de agentes ni producción verificable. No se puede concluir que no exista algún repositorio o despliegue externo; sí que no es identificable desde este proyecto.
+
+No se ha confirmado una vulnerabilidad crítica explotable en la aplicación actual.
+
+ALTOS
+
+A1. La capa de guardado no valida invariantes.
+src/services/decks.ts:4 confía en los tipos TypeScript y en la interfaz. Antes de introducir acceso remoto debe validar nombres, cantidades, secciones, IDs y tamaños en la frontera de escritura.
+
+Actualmente es un riesgo de integridad local; no un bypass de autorización de un servidor inexistente.
+
+A2. Puede producir datos que su propio backup no restaura.
+src/services/backup.ts:47 rechaza más de 5.000 entradas por mazo, mientras el repositorio las acepta.
+
+Reproducción ejecutada con IndexedDB simulado:
+
+SIMULATED_LOCAL_SAVE_ENTRIES 5001
+RESTORE_REJECTED_OWN_DATA
+
+También hay límites de restauración de 10.000 mazos y 25 MB que no se coordinan con el guardado/exportación. Estos dos límites adicionales se detectaron por lectura, no se reprodujeron.
+
+A3. Faltan controles de entrega automatizados.
+No hay lint, CI ni comprobación E2E del build de producción. Tener 71 tests verdes no cubre estas ausencias.
+
+A4. .gitignore no protege variables de entorno.
+.gitignore:1 no contiene exclusiones para .env*. No se han encontrado secretos, pero esto debe corregirse antes de introducir credenciales y publicar Git.
+
+MEDIOS
+
+| Problema | Evidencia | Consecuencia |
+| --- | --- | --- |
+| Encabezado heredado en parser | src/services/parser.ts:49 | constructor se interpreta como encabezado y asigna una función a section. Reproducido. Puede ocultar entradas y romper persistencia. No es prototype pollution. |
+| Sobrescritura durante OCR | src/components/ImportPanel.tsx:29 | El resultado sustituye el texto aunque el usuario haya editado mientras terminaba el reconocimiento. Detectado por código. |
+| Cancelación/timeout no cubren decodificación inicial | src/services/ocr.ts:11 | createImageBitmap ocurre antes de activar cancelación y temporizador. |
+| Caché de imagen corrupta | src/services/images.ts:66 | Se valida MIME/tamaño, no decodificación. Un blob corrupto puede reutilizarse indefinidamente. |
+| Reconocimiento desactualizado | src/components/DeckEditor.tsx:115 | Los cardId se calculan al montar, no cuando termina de llegar el catálogo. |
+| Sin rutas | src/App.tsx:38 | Recargar pierde la vista; no hay enlaces directos ni navegación de historial. |
+| Carga confundida con vacío | src/App.tsx:57 | Las consultas comienzan con []; se puede mostrar una biblioteca vacía mientras carga. |
+| Creación manual oculta | src/App.tsx:369 | Solo está en la rama de ausencia de resultados. |
+| Diálogo sin nombre accesible | src/components/ConfirmDialog.tsx:24 | El título no está asociado mediante aria-labelledby. |
+| Avisos mal clasificados | src/components/DeckViewer.tsx:181 | Algunos errores se presentan con apariencia y semántica de éxito. |
+| Dependencias de navegador en render | src/App.tsx:55 | navigator.onLine requiere adaptación al prerender de Next. No es un fallo actual de Vite. |
+| Reglas insuficientes | src/services/parser.ts:121 | Comprueba ciertos tipos, no legalidad del mazo. |
+| E2E ligados al entorno local | playwright.config.ts:8 | Fuerza Edge y arranca desarrollo, no producción. |
+| Typecheck incompleto | tsconfig.json:15 | Tests y configuración quedan fuera de include. |
+
+BAJOS Y RIESGOS DE ESCALA
+
+- «Campeón» no se reconoce: confirmado mediante ejecución; solo existe campeon.
+- Fechas de backup: Date.parse admite formatos que después se ordenan como cadenas.
+- Confirmación excesiva de descarte: depende de la vista, no de cambios reales.
+- Accesibilidad: faltan asociaciones entre errores e inputs y estados programáticos en parte de la navegación.
+- Acoplamiento de App: concentra navegación, datos, backups, avisos y pantallas en 636 líneas.
+- CSS: hay reglas y overrides tardíos que conviene consolidar gradualmente.
+- Rendimiento: búsquedas repetidas sobre arrays y sugerencias calculadas contra todo el catálogo. Es un riesgo identificado, no una lentitud medida.
+- Recursos OCR: aproximadamente 48,3 MB en public/ocr; no significa que todo se descargue al abrir la página. Conviene medir el flujo real antes de optimizar.
+- Instalación: postinstall depende de un paquete declarado en devDependencies; una instalación con --omit=dev puede fallar.
+- Offline: funciona con recursos locales y servidor disponible; no hay service worker que garantice abrir la web desplegada sin conexión.
+
+REGLAS OFICIALES: QUÉ SE HA CONTRASTADO
+
+El código actual valida nombres, enteros entre 1 y 999 y algunos tipos por sección. Ese rango no es una regla de Riftbound.
+
+Las Core Rules consultadas, actualizadas el 9 de octubre de 2026, incluyen al campeón elegido dentro del Main Deck y del cómputo de copias. También relacionan campeón/leyenda mediante etiquetas y contienen restricciones específicas de Signature, dominios y runas. El modelo actual no conserva todas las etiquetas necesarias.
+
+Fuente: Core Rules oficiales, sección de construcción
+https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/5c7946f7c3b8c6e0faff85ab6dadc6d2e721ea94.pdf
+
+Esto tiene una consecuencia concreta: no se debe validar únicamente sumando la sección visual main, porque el editor almacena champion por separado.
+
+El Rules Hub distingue reglas generales, torneo, erratas y legalidad por formato; muestra una actualización de legalidad del 23 de noviembre de 2026. El PDF de torneo enlazado no pudo recuperarse con la herramienta por su tamaño. Por tanto, quedan pendientes las restricciones exactas del formato elegido y del sideboard antes de implementar el validador.
+
+Fuente: Rules Hub oficial
+https://playriftbound.com/en-us/rules-hub/
+
+======================================================================
+5. PLAN DE DESARROLLO
+======================================================================
+
+P0: requisitos obligatorios y condiciones necesarias para entregarlos correctamente.
+P1: robustez profesional.
+P2: diferenciación.
+P3: evolución opcional.
+
+Los tiempos incluyen implementación y una revisión razonable; no son garantías de calendario. Las tareas de Develop siempre terminan en revisión de Testing y aprobación del Orquestador.
+
+FASE A — BASE REPRODUCIBLE
+
+| ID | Prioridad | Tarea y objetivo | Responsable | Archivos probables | Dependencias | Complejidad / esfuerzo |
+| --- | --- | --- | --- | --- | --- | --- |
+| A01 | P0 | Preparar Git, exclusiones y entorno reproducible. | Develop | .gitignore, package.json, .env.example, README | — | Baja · 2–3 h |
+| A02 | P0 | Configurar los tres agentes y demostrar delegación real. | Orquestador | AGENTS.md, .codex/, docs/agents/, docs/agent-runs/ | A01 | Media · 3–5 h |
+| A03 | P0 | Añadir lint y typecheck de aplicación, tests y configuración. | Develop | Configuración ESLint/TS, scripts | A01–A02 | Media · 3–5 h |
+
+FASE B — NEXT.JS CONSERVANDO FUNCIONALIDAD
+
+| ID | Prioridad | Tarea y objetivo | Responsable | Archivos probables | Dependencias | Complejidad / esfuerzo |
+| --- | --- | --- | --- | --- | --- | --- |
+| B01 | P0 | Migrar arranque, layout y CSS a Next. | Develop | src/app/, main.tsx, App, configuración y lock | A03 | Alta · 6–10 h |
+| B02 | P0 | Introducir rutas de biblioteca, nuevo, importar, detalle y editar. | Develop | src/app/, App, componentes | B01 | Media · 4–6 h |
+| B03 | P0 | Adaptar APIs de navegador y recursos OCR a Next. | Develop | ocr.ts, database.ts, componentes, public/ocr, script | B01 | Media · 3–5 h |
+
+FASE C — PERSISTENCIA Y ACCESO
+
+| ID | Prioridad | Tarea y objetivo | Responsable | Archivos probables | Dependencias | Complejidad / esfuerzo |
+| --- | --- | --- | --- | --- | --- | --- |
+| C01 | P0 | Crear esquema reproducible Supabase y restricciones. | Develop | supabase/migrations/, modelos | A02 | Media · 4–6 h |
+| C02 | P0* | Añadir sesión, login, registro y logout. | Develop | src/lib/supabase/, rutas de auth | B01, C01 | Media · 6–10 h |
+| C03 | P0 | Implementar repositorio remoto y validación compartida. | Develop | Servicios, esquemas, acciones de servidor | B02, C01–C02 | Alta · 8–12 h |
+| C04 | P0* | Aplicar RLS y demostrar aislamiento A/B. | Develop + Testing | Migraciones, pruebas de integración | C03 | Alta · 4–6 h |
+| C05 | P0 | Conservar/importar colección local sin pérdida. | Develop | Backup, repositorios, pantalla de datos | C03 | Media · 4–6 h |
+
+* La autenticación no es obligatoria en abstracto, pero estas tareas sí lo son dentro de la arquitectura recomendada con mazos privados por usuario.
+
+FASE D — VERIFICACIÓN Y ENTREGA MÍNIMA
+
+| ID | Prioridad | Tarea y objetivo | Responsable | Archivos probables | Dependencias | Complejidad / esfuerzo |
+| --- | --- | --- | --- | --- | --- | --- |
+| D01 | P0 | Ejecutar E2E contra producción y automatizar CI. | Testing define; Develop integra | tests/, Playwright, .github/workflows/ | B03, C04–C05 | Media · 5–8 h |
+| D02 | P0 | Preparar README, arquitectura, demo y evidencia de agentes. | Orquestador + Develop | README, docs/, fixtures demo | A02, D01 | Media · 3–5 h |
+| D03 | P0 | Publicar GitHub y Vercel; verificar acceso real. | Orquestador; Testing verifica | Configuración de entrega y README | D02 | Media · 2–4 h |
+
+Subtotal orientativo P0: 57–91 h. Reservaría además un 20–30 % para incidencias de integración y revisiones.
+
+FASE E — CALIDAD PROFESIONAL
+
+| ID | Prioridad | Tarea y objetivo | Responsable | Archivos probables | Dependencias | Complejidad / esfuerzo |
+| --- | --- | --- | --- | --- | --- | --- |
+| E01 | P1 | Corregir parser, fechas y límites de backup. | Develop | Parser, Backup, Mazos, tests | A03 | Media · 5–8 h |
+| E02 | P1 | Evitar pérdida de texto y completar cancelación OCR. | Develop | Importador, OCR, tests | B03 | Media · 4–7 h |
+| E03 | P1 | Recuperar caché corrupta y mejorar fallos/cuota de imágenes. | Develop | Imágenes, CardArtwork, tests | B03 | Media · 3–5 h |
+| E04 | P1 | Corregir carga, creación manual, avisos y accesibilidad. | Develop | App/páginas, componentes, CSS | B02 | Media · 6–10 h |
+| E05 | P1 | Fijar formato y especificación de reglas con fuentes. | Orquestador + Testing | docs/rules.md, fixtures, catálogo/modelo | — | Media · 3–5 h |
+| E06 | P1 | Implementar validador versionado con diagnósticos. | Develop | src/domain/, modelo, catálogo, Editor, tests | E05, C03 | Alta · 14–24 h |
+
+FASE F — DIFERENCIACIÓN Y FUTURO
+
+| ID | Prioridad | Tarea y objetivo | Responsable | Archivos probables | Dependencias | Complejidad / esfuerzo |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | P2 | Filtros y favoritos persistentes. | Develop | Modelo, migración, biblioteca | C03 | Media · 6–10 h |
+| F02 | P2 | Compartir un mazo mediante enlace revocable. | Develop | Rutas públicas, permisos, migración | C04 | Media · 6–10 h |
+| F03 | P2 | Explorador de cartas con filtros útiles. | Develop | Catálogo, modelo, componentes | E05 | Media · 6–10 h |
+| F04 | P3 | Evaluar PWA, sincronización offline o Tauri. | Orquestador | ADR y módulos específicos | Entrega profesional estable | Alta · estimar tras diseño |
+
+ACEPTACIÓN VERIFICABLE Y TESTS POR TAREA
+
+| ID | Criterios de aceptación | Tests/comprobaciones |
+| --- | --- | --- |
+| A01 | Git utilizable; secretos excluidos; entorno documentado. | Revisar archivos preparados, historial disponible e instalación limpia tras autorización. |
+| A02 | Develop y Testing cargan instrucciones; una tarea real documenta revisión y resultado. | Inspección de hilos y evidencias; comprobar que Testing no modifica código funcional. |
+| A03 | Lint y typecheck pasan; incluyen tests/configuración. | Ejecución de ambos comandos. |
+| B01 | La aplicación arranca y compila en Next conservando los flujos existentes. | Build, tests previos y smoke de páginas. |
+| B02 | Detalle/edición admiten recarga y navegación; ID inexistente da respuesta adecuada. | E2E de URLs, Atrás/Adelante y 404. |
+| B03 | OCR y almacenamiento local funcionan sin errores de prerender ni rutas rotas. | Build, OCR real en navegador, navegación desde subrutas. |
+| C01 | La base puede reconstruirse mediante migraciones; restricciones rechazan datos inválidos. | Integración SQL sobre base de prueba. |
+| C02 | Registro/login/logout y expiración tienen estados correctos. | Integración de sesión y E2E con credenciales de prueba. |
+| C03 | CRUD persiste entre sesiones/dispositivos; servidor rechaza datos inválidos. | Unitarios de esquema, integración de repositorio y E2E CRUD. |
+| C04 | A no puede leer/modificar/borrar datos de B, tampoco llamando directamente a Supabase. | Matriz anon/A/B para SELECT, INSERT, UPDATE y DELETE. |
+| C05 | Importación conserva campos, no sobrescribe y revierte ante fallo parcial. | Fixtures de backup, colisiones y rollback. |
+| D01 | CI reproduce checks y E2E del build de producción. | Ejecución verde en checkout limpio; navegador instalado explícitamente. |
+| D02 | Un evaluador puede instalar, acceder y entender arquitectura/agentes. | Recorrido siguiendo exclusivamente README. |
+| D03 | Repositorio accesible; URL abre sin cuenta Vercel; demo funciona. | Incógnito, sesión externa y smoke de CRUD remoto. |
+| E01 | Ninguna entrada genera secciones inválidas; backup propio es restaurable dentro de límites explícitos. | Regresiones constructor, Campeón, fronteras y fechas. |
+| E02 | OCR no pisa cambios; abort/timeout cubren todas las fases posibles. | Promesas controladas, relojes simulados y E2E OCR lento/cancelado. |
+| E03 | Blob corrupto se invalida; cuota y red no dejan éxito falso. | Bytes inválidos, cuota simulada, timeout y reintento. |
+| E04 | Crear siempre accesible; carga/error/vacío distintos; teclado y diálogos correctos. | Componentes, E2E, accesibilidad y revisión visual. |
+| E05 | Cada regla tiene fuente, formato, versión y ejemplos límite. | Revisión independiente de especificación. |
+| E06 | Validador aplica solo reglas verificadas y distingue borrador/legal/no verificable. | Unitarios por regla y combinaciones; E2E de mensajes. |
+| F01 | Filtros combinables y favoritos sobreviven recarga. | Unitarios de filtros, integración y E2E. |
+| F02 | Solo se expone el mazo autorizado; revocación efectiva; sin notas privadas accidentales. | Permisos positivos/negativos y E2E de enlace. |
+| F03 | Búsqueda y filtros usan datos reales y tienen estados vacíos/errores. | Contrato de catálogo y E2E. |
+| F04 | Decisión técnica basada en un alcance explícito. | Prototipo y criterios definidos antes de implementar. |
+
+======================================================================
+6. ARQUITECTURA OBJETIVO
+======================================================================
+
+Recomiendo Next.js + Supabase + Vercel, manteniendo React, TypeScript, el CSS y la lógica de dominio existente.
+
+Supabase encaja por PostgreSQL, migraciones y políticas de acceso. Su plan gratuito puede servir para esta demo, pero actualmente pausa proyectos tras una semana de inactividad: habrá que comprobar su disponibilidad antes de la evaluación.
+
+Fuente: Plan gratuito de Supabase
+https://supabase.com/pricing
+
+Next.js
+├── Páginas y layout
+├── Componentes cliente
+│   ├── Editor y visor existentes
+│   ├── Importación y OCR local
+│   └── Caché de catálogo/imágenes
+├── Dominio TypeScript
+│   ├── Parser
+│   ├── Esquemas de datos
+│   ├── Validación de composición
+│   └── Importación/exportación
+└── Acciones de servidor
+    ├── Verificación de sesión
+    ├── Validación de entrada
+    └── Repositorio Supabase
+        └── PostgreSQL + restricciones + RLS
+
+CONSERVAR
+
+- Componentes de edición, importación y visualización.
+- Tema visual y comportamiento responsive existente.
+- Parser y sus fixtures, corrigiendo defectos.
+- Exportación TXT y formato JSON v1 con compatibilidad.
+- OCR local: aporta valor sin coste por petición.
+- Dexie para la colección local existente y cachés.
+
+REFACTORIZAR
+
+- Dividir App.tsx en páginas, layout y coordinación de datos.
+- Separar validación de estructura de validación de legalidad.
+- Introducir un contrato de repositorio con adaptadores local y remoto.
+- Normalizar errores de operaciones y estados de carga.
+- Ampliar el catálogo únicamente con campos necesarios: set, etiquetas de campeón y datos de legalidad verificables.
+- Revisar accesos a navigator, DOM, location e IndexedDB al migrar.
+
+SUSTITUIR
+
+- Vite como plataforma principal de la aplicación por Next.js, porque lo exige la prueba.
+- Navegación mediante useState por rutas.
+- IndexedDB como único almacenamiento de la entrega por persistencia remota.
+
+No eliminaría el modo local. Lo conservaría explícitamente y ofrecería importación de la colección hacia la cuenta. La sincronización bidireccional automática quedaría fuera del primer alcance.
+
+MODELO DE DATOS PROPUESTO
+
+| Entidad | Datos principales |
+| --- | --- |
+| decks | ID, propietario, nombre, notas, texto original, fechas, versión de formato. |
+| deck_entries | ID, mazo, sección, cantidad, carta opcional, nombre conservado, texto original y posición. |
+| Catálogo | Identificador estable, nombres/aliases, tipo, dominios y metadatos necesarios. |
+| Perfil | Solo si hacen falta datos adicionales a Supabase Auth. |
+
+Usaría restricciones SQL para invariantes simples y operaciones transaccionales para guardar cabecera y entradas. El servidor debe comprobar la sesión; RLS debe proteger también el acceso directo a la base.
+
+Fuente: Supabase: Row Level Security
+https://supabase.com/docs/guides/database/postgres/row-level-security
+
+No introduciría Redux, un backend Express, un ORM o servicios adicionales sin una necesidad concreta. React y los servicios existentes son suficientes para comenzar.
+
+======================================================================
+7. ESTRATEGIA DE TESTING
+======================================================================
+
+QUÉ CUBRE HOY
+
+| Suite | Casos ejecutados | Alcance |
+| --- | --- | --- |
+| tests/core.test.ts | 18 | Parser, catálogo, persistencia simulada y backups. |
+| tests/parser-markdown.test.ts | 42 | Markdown, cantidades separadas y regresiones. |
+| tests/images.test.ts | 6 | Caché, referencias y migración Dexie. |
+| tests/ocr.test.ts | 5 | Cancelación, timeout y validaciones seleccionadas. |
+| Total | 71 aprobados | No representa porcentaje de cobertura. |
+
+Además hay 6 escenarios E2E escritos, pero no ejecutados ahora.
+
+UNITARIOS NECESARIOS
+
+- Parser: encabezados, Unicode, entradas desconocidas y cantidades inválidas.
+- Esquemas de datos y límites coherentes.
+- Reglas de composición verificadas.
+- Agregación de copias por identidad y secciones correspondientes.
+- Exportación/importación sin pérdida.
+- Ordenación de fechas.
+- OCR: cancelación, timeout, resultados vacíos y errores.
+- Validación y recuperación de imágenes.
+
+INTEGRACIÓN NECESARIA
+
+- Guardado transaccional y rollback.
+- Repositorio remoto y restricciones SQL.
+- RLS para usuarios distintos y visitantes.
+- Sesión y validación del servidor.
+- Migraciones reproducibles.
+- Catálogo ante HTTP, JSON, esquema, timeout y escritura fallida.
+- Caché ante cuota y blobs corruptos.
+- Importación de colecciones locales.
+
+END-TO-END NECESARIOS
+
+- Registro/login/logout, si procede.
+- Crear manualmente con biblioteca vacía y poblada.
+- Importar texto, corregir desconocidas y guardar.
+- Importar imagen, editar resultado y cancelar OCR.
+- Editar, duplicar, eliminar y cancelar eliminación.
+- Persistencia tras recarga y nueva sesión.
+- TXT y JSON: comprobar contenido, no solo nombre del archivo.
+- Navegación por URL.
+- Errores de red y permisos.
+- Móvil, tablet, escritorio, teclado y zoom.
+- Smoke de producción sin autenticación Vercel.
+
+CRITERIOS DE APROBACIÓN DE TESTING
+
+1. Todos los criterios de la tarea tienen evidencia.
+2. Lint, TypeScript, tests y build aplicables pasan.
+3. Cada defecto corregido tiene una regresión significativa.
+4. No quedan fallos críticos o altos abiertos.
+5. Las operaciones inválidas no producen escrituras parciales.
+6. El acceso cruzado entre usuarios está rechazado en servidor/base.
+7. E2E prueba producción, no exclusivamente el servidor de desarrollo.
+8. No se han introducido secretos ni roto formatos existentes.
+9. Se documentan exclusiones y aspectos no verificables.
+10. Testing revisa el commit final y no corrige el código funcional de Develop.
+
+No usaría un porcentaje global arbitrario de cobertura como sustituto de estos criterios. Primero instrumentaría cobertura y comprobaría las ramas de mayor riesgo.
+
+======================================================================
+8. CHECKLIST FINAL DE ENTREGA
+======================================================================
+
+Esta lista corresponde a los requisitos de Speed Paradigm proporcionados por el usuario; no se ha contrastado un enunciado externo adicional.
+
+[ ] Aplicación ejecutada realmente con Next.js.
+[ ] Build de producción reproducible.
+[ ] Versión de Node compatible fijada y documentada.
+[ ] AGENTS.md del Orquestador.
+[ ] Instrucciones Markdown de Develop.
+[ ] Directrices Markdown independientes de Testing.
+[ ] Configuración de subagentes cargada por el cliente utilizado.
+[ ] Evidencia de delegación y revisión independiente.
+[ ] Ciclo de corrección y nueva validación cuando haya fallos.
+[ ] Testing no modifica el código funcional revisado.
+[ ] Supabase/Firebase funcionando en plan gratuito.
+[ ] Esquema/migraciones reproducibles.
+[ ] Persistencia de mazos demostrada fuera del navegador original.
+[ ] Propiedad y aislamiento de datos si hay usuarios.
+[ ] RLS/reglas de seguridad verificadas mediante pruebas negativas.
+[ ] Validación tanto cliente como servidor.
+[ ] Credenciales de prueba entregadas por canal privado si hay login.
+[ ] Cuenta demo con datos utilizables y sin información personal.
+[ ] Repositorio GitHub accesible a evaluadores.
+[ ] Sin secretos en archivos, historial ni artefactos.
+[ ] .env.example con valores de ejemplo no sensibles.
+[ ] CI verde para el commit entregado.
+[ ] Tests de regresión y E2E aprobados.
+[ ] Importación/exportación y colección local conservadas.
+[ ] README con instalación, pruebas, arquitectura y limitaciones.
+[ ] Documentación del flujo real de agentes.
+[ ] Despliegue gratuito confirmado.
+[ ] URL de producción definitiva en README y entrega.
+[ ] URL abierta desde incógnito sin sesión de Vercel.
+[ ] Login de aplicación y CRUD remoto comprobados desde esa sesión.
+[ ] Recursos OCR e imágenes comprobados en producción.
+[ ] Base gratuita activa antes de la evaluación.
+[ ] Revisión final en móvil, escritorio y teclado.
+[ ] Ningún borrador presentado como mazo legal sin validación suficiente.
+
+======================================================================
+9. RECOMENDACIÓN DE ALCANCE
+======================================================================
+
+| Nivel | Contenido | Esfuerzo orientativo |
+| --- | --- | --- |
+| MVP para la prueba | Next.js, funcionalidades existentes conservadas, Supabase, acceso seguro, agentes reales, CI básica, GitHub, Vercel y demo. | 57–91 h más contingencia |
+| Versión profesional | MVP más correcciones detectadas, recuperación ante errores, accesibilidad, backups coherentes y validador de un formato documentado. | Aproximadamente 92–150 h antes de contingencia |
+| Versión avanzada | Profesional más filtros, favoritos, enlaces compartidos y explorador de cartas. | Añadir aproximadamente 18–30 h |
+
+Recomiendo perseguir la versión profesional en dos hitos: primero asegurar una entrega P0 accesible y verificable; después cerrar los defectos de integridad y completar la calidad de producto.
+
+Pospondría inicialmente sincronización offline bidireccional, Tauri, metajuego, seguimiento de partidas, funciones sociales y reconocimiento de cartas por ilustración. El OCR existente ya aporta diferenciación. El requisito de IA se demuestra mediante el trabajo real y documentado de los agentes; no exige añadir un chatbot al producto.
+
+La implementación queda pendiente de la aprobación del usuario, tal como se solicitó.
