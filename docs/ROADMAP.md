@@ -5,8 +5,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | Fase / tarea | Objetivo | Estado inicial |
 | --- | --- | --- |
 | A01 | Git local, exclusiones, entorno e instalación reproducible, commit base | Completada |
-| A02 | Orquestador, Develop y Testing; configuración nativa y evidencia real | Configurada; pendiente de carga en nueva sesión |
-| A03 | ESLint, typecheck ampliado y controles verdes mediante agentes configurados | Pendiente de reanudar A02 |
+| A02 | Orquestador, Develop y Testing; configuración nativa y evidencia real | Completada y aprobada; Testing PASS |
+| A03 | ESLint, typecheck ampliado y controles verdes mediante agentes configurados | En curso mediante Develop → Testing → Orquestador |
 | B01–B03 | Next.js, rutas y adaptación del navegador/OCR | No autorizada |
 | C01–C05 | Supabase, acceso y migración de datos | No autorizada |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
