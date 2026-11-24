@@ -42,10 +42,10 @@ function plainDecklistLine(line: string): string {
 }
 export function sectionHeader(line: string): Section | undefined {
   const key = normalizeName(plainDecklistLine(line))
-    .replace(/^[#\s\[\-]+/, "")
+    .replace(/^[#\s[-]+/, "")
     .replace(/\]/g, "")
     .replace(/\s*\(?\d+\)?\s*:?$/, "")
-    .replace(/[:\s\-]+$/, "");
+    .replace(/[:\s-]+$/, "");
   return headers[key];
 }
 function cardLine(content: string) {

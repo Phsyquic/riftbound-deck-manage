@@ -134,10 +134,16 @@ IndexedDB en WebView2 pertenece a un origen/perfil distinto al navegador. La mig
 ## Verificación
 
 ```powershell
+npm run lint
+npm run typecheck
 npm test
 npm run test:e2e
 npm run build
 ```
+
+`lint` comprueba JavaScript, TypeScript y hooks de React en el código, las pruebas, los scripts y las configuraciones. `typecheck` comprueba la aplicación en modo estricto y, mediante `tsconfig.tooling.json`, las pruebas unitarias y E2E, los scripts y las configuraciones. Estos controles no ejecutan las pruebas de navegador; para ello se usa `test:e2e`.
+
+Para conservar compatibilidad con Node 20.17, las herramientas de lint tienen versiones fijadas. El override de `@typescript-eslint/typescript-estree@8.48.0` limita su dependencia `minimatch` a `11.0.1`, que corrige [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249). Se verificó la integración utilizada por el parser (`allowDefaultProject`, con coincidencias y rechazos). Revisa este override al actualizar TypeScript ESLint o Node; no se aplica a otras dependencias. ESLint 9 está fuera de soporte y deberá revisarse junto con el entorno.
 
 Las pruebas de navegador usan Microsoft Edge instalado en Windows, en modo headless. Playwright inicia y detiene el servidor automáticamente cuando no existe uno en el puerto 5173. Las pruebas utilizan contextos temporales y no alteran tu perfil habitual.
 
