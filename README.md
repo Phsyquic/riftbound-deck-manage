@@ -154,8 +154,8 @@ IndexedDB en WebView2 pertenece a un origen/perfil distinto al navegador. La mig
 npm run lint
 npm run typecheck
 npm test
-npm run test:e2e
 npm run build
+npm run test:e2e
 ```
 
 `lint` comprueba JavaScript, TypeScript y hooks de React en el código, las pruebas, los scripts y las configuraciones. `typecheck` comprueba la aplicación en modo estricto y, mediante `tsconfig.tooling.json`, las pruebas unitarias y E2E, los scripts y las configuraciones. Estos controles no ejecutan las pruebas de navegador; para ello se usa `test:e2e`.
@@ -168,14 +168,14 @@ Para verificar el servidor de producción con los mismos tests E2E y perfiles ai
 
 ```powershell
 npm run build
-$env:PLAYWRIGHT_PRODUCTION = "1"
 npm run test:e2e
-Remove-Item Env:PLAYWRIGHT_PRODUCTION
 ```
 
-Playwright inicia su propio servidor y falla si el puerto ya está ocupado; nunca reutiliza una aplicación que esté abierta con datos personales. Sin esa variable utiliza `npm run dev`.
+Playwright ejecuta siempre el artefacto creado previamente por `next build` mediante `next start`; no existe una caída silenciosa al servidor de desarrollo. Inicia su propio servidor y falla si el puerto ya está ocupado, por lo que nunca reutiliza una aplicación abierta con datos personales.
 
-Las pruebas de navegador usan Microsoft Edge instalado en Windows, en modo headless. Playwright inicia y detiene el servidor automáticamente cuando no existe uno en el puerto 5173. Las pruebas utilizan contextos temporales y no alteran tu perfil habitual.
+Las pruebas de navegador usan el Chromium administrado por Playwright, en modo headless, sin depender de Edge ni de un navegador preinstalado. Instálalo una vez con `npx playwright install chromium`; en Linux limpio usa `npx playwright install --with-deps chromium`. Playwright inicia y detiene el servidor automáticamente cuando no existe uno en el puerto 5173. Las pruebas utilizan contextos temporales y no alteran tu perfil habitual.
+
+El workflow `.github/workflows/ci.yml` reproduce en Linux la instalación con `npm ci`, lint, typecheck, unitarios, build, Supabase local con migraciones/seed y pgTAP, y ambos recorridos E2E de producción: autenticado y modo local. Solo usa la URL y clave publicable generadas por la pila Supabase local; no necesita secretos de GitHub ni proyectos remotos. Ante un fallo conserva durante siete días el informe HTML y capturas PNG sintéticas, pero no trazas, vídeos, variables de entorno, cookies, logs ni volcados de base de datos.
 
 Se verifican el parser y sus casos ambiguos, la conservación del catálogo ante errores, las copias JSON, la persistencia tras recargar, las operaciones de biblioteca y el OCR con una imagen generada en un canvas, bloqueando peticiones fuera de localhost. Las capturas de las pruebas quedan en `test-results/`.
 
