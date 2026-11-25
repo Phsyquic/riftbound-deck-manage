@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y las tareas C01–C02 están completadas y aprobadas. C02 cerró con Supabase Auth exclusivamente local, validación independiente de los flujos de correo/sesión y conservación del modo IndexedDB sin cuenta. C03–C05 y fases posteriores no están autorizadas; sin persistencia remota de mazos, vinculación o migración de datos locales ni publicación.
+Fases A, B y las tareas C01–C03 están completadas y aprobadas. C03 cerró con repositorios de mazos local y remoto estrictamente separados, persistencia privada en Supabase para sesiones autenticadas y conservación de IndexedDB sin cuenta. C04–C05 y fases posteriores no están autorizadas; sin sincronización, transferencia o migración de colecciones ni publicación.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Fases A, B y las tareas C01–C02 están completadas y aprobadas. C02 cerró con
 | B03 | Completada y aprobada | Testing independiente PASS: lint, typecheck, 71 tests, build y 13 E2E de producción; OCR directo desde `/importar` y recursos locales verificados. Implementación `5158464`; evidencia en `agent-runs/B03.md`. |
 | C01 | Completada y aprobada | Testing independiente PASS: migración y seed aplicados localmente, 26/26 pgTAP, integridad, atomicidad y RLS verdes. Implementación `27dcd97`; corrección/configuración `f0cef3a`; evidencia en `agent-runs/C01.md`. |
 | C02 | Completada y aprobada | Testing independiente PASS: Auth local completo, 77/77 unitarios, 14/14 E2E autenticados, 13/13 E2E sin Auth y 26/26 pgTAP. Implementación `1c211e5`; evidencia en `agent-runs/C02.md`. |
+| C03 | Completada y aprobada | Testing independiente PASS tras dos ciclos: 85/85 unitarios, 16/16 E2E Supabase, 13/13 E2E locales y 35/35 pgTAP. Implementación `c04287b`; evidencia en `agent-runs/C03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -66,3 +67,13 @@ Develop (`/root/c02_develop`) integró `@supabase/supabase-js` y `@supabase/ssr`
 Testing (`/root/c02_testing`) emitió **PASS** independiente sobre la implementación `1c211e5`: lint, typecheck y build verdes; 77/77 unitarios; 14/14 E2E con Supabase/Mailpit local; modo sin variables con 13/13 E2E heredados y Auth omitido explícitamente; `db reset` y 26/26 pgTAP. Verificó además renovación forzada con refresh válido, rechazo de sesiones expiradas/inválidas, página protegida, caché privada, open redirects, ausencia de claves privadas en Git/bundle y conservación de un mazo sintético local tras logout. No hubo defectos finales; durante Develop se corrigió únicamente un selector E2E ambiguo por el anunciador de Next.
 
 Limitaciones: Windows/Edge headless y datos sintéticos; inspección visual funcional, no pixel-perfect; renovación acelerada modificando la metadata de expiración en una cookie aislada; ningún proyecto remoto por restricción. C02 queda cerrada. No iniciar C03–C05 sin autorización posterior.
+
+## C03 — Repositorio remoto de mazos
+
+Develop (`/root/c03_develop`) introdujo un contrato común de repositorio con implementaciones Dexie y Supabase, validación estructural compartida, mapeo sin pérdida y API privada autenticada. Sin sesión se usa exclusivamente IndexedDB; con sesión se usa exclusivamente la colección remota del usuario. Catálogo, imágenes y OCR siguen locales. No se suben, mezclan, sincronizan ni eliminan colecciones locales al iniciar/cerrar sesión o cambiar de cuenta.
+
+Los guardados individuales usan `save_deck`; la importación remota multi-mazo exigió una ampliación SQL mínima y justificada, `import_decks(jsonb)`, que compone `save_deck` dentro de una sola transacción, deriva `auth.uid()` y conserva RLS y privilegios restrictivos. No acepta `owner_id` ni usa `service_role`. La interfaz bloquea todas las colecciones si el estado Auth es indeterminado y permite reintentar sin caer a Dexie.
+
+Testing (`/root/c03_testing`) emitió FAIL en el primer ciclo por dos defectos altos: importación multi-mazo parcialmente confirmada y caída insegura a modo local ante un fallo de `/api/auth/status`. Develop añadió la RPC batch con rollback y el estado Auth bloqueado; Testing repitió la revisión y emitió **PASS**. Resultado final: lint, typecheck y build PASS; 85/85 unitarios; 16/16 E2E con Supabase/Mailpit local; 13/13 E2E sin variables y 3 omisiones Supabase esperadas; `db reset` y 35/35 pgTAP; `git diff --check` PASS.
+
+Limitaciones: Supabase exclusivamente local, Windows/Edge headless, usuarios y perfiles sintéticos. La importación de una colección es transaccional, pero no existe sincronización automática ni transferencia local-remota. Legalidad competitiva, C04, C05, proyectos remotos y publicación quedan fuera de alcance. Implementación `c04287b`; evidencia `agent-runs/C03.md`. C03 queda cerrada y el trabajo se detiene aquí.

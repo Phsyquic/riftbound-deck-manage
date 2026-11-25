@@ -12,7 +12,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | B03 | Adaptación completa del navegador/OCR, incluidas subrutas | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `5158464` |
 | C01 | Diseñar e implementar el esquema inicial de Supabase | Completada y aprobada; Testing PASS, 26 pruebas pgTAP |
 | C02 | Autenticación mediante Supabase Auth | Completada y aprobada; Testing PASS, 77 tests, 14 E2E autenticados y 26 pruebas pgTAP |
-| C03–C05 | Sincronización y migración de datos | No autorizadas |
+| C03 | Repositorio remoto de mazos e integración con la aplicación | Completada y aprobada; Testing PASS, implementación `c04287b` |
+| C04–C05 | Vinculación, transferencia y migración de datos | No autorizadas |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
@@ -60,3 +61,11 @@ Un fixture JSON confundía un salto real con la secuencia literal `\n`; la RPC c
 Autorización posterior explícita: ejecutar exclusivamente C02 y detenerse antes de C03–C05. Se integró Supabase Auth local con clientes browser/server, cookies SSR renovables, verificación de identidad en servidor, registro y confirmación por correo, login/logout, recuperación/restablecimiento, estado de interfaz y una página protegida. El modo sin cuenta y la persistencia IndexedDB continúan operativos; no existe CRUD remoto ni vinculación de datos locales.
 
 Testing independiente emitió **PASS**: lint, typecheck, build, 77/77 tests unitarios, 14/14 E2E de producción con Supabase/Mailpit local, 13/13 E2E heredados sin configuración Auth y 26/26 pgTAP. También verificó renovación y expiración, caché privada, redirects internos, ausencia de secretos y conservación de IndexedDB tras logout. Implementación: `1c211e5`; evidencia: `agent-runs/C02.md`. C03–C05 permanecen sin autorización.
+
+## Cierre de C03
+
+Autorización posterior explícita: ejecutar exclusivamente C03 y detenerse antes de C04–C05. Se añadió un contrato común de repositorio, Dexie para el modo sin sesión y Supabase para la colección privada autenticada. CRUD, duplicación, importación, exportación, búsqueda y orden comparten el límite de persistencia; catálogo, imágenes y OCR permanecen en IndexedDB. Las colecciones no se mezclan, migran, sincronizan ni eliminan al cambiar de modo o cuenta.
+
+Los guardados remotos verifican identidad en servidor, usan RLS y `save_deck`, y nunca aceptan un propietario aportado por el cliente. Una migración C03 mínima incorpora `import_decks(jsonb)` para garantizar rollback de importaciones multi-mazo en una sola transacción. Testing detectó en el primer ciclo una importación parcialmente confirmada y una caída insegura a Dexie cuando fallaba el estado Auth; Develop corrigió ambos defectos y añadió regresiones.
+
+Testing independiente emitió **PASS** en el segundo ciclo: lint, typecheck y build verdes; 85/85 unitarios; 16/16 E2E con Supabase/Mailpit local; 13/13 E2E sin configuración con 3 omisiones esperadas; 35/35 pgTAP, incluidos rollback batch, privilegios y rechazo sin identidad. Implementación: `c04287b`; evidencia: `agent-runs/C03.md`. C04–C05 permanecen sin autorización.
