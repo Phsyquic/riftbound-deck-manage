@@ -14,7 +14,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C02 | Autenticación mediante Supabase Auth | Completada y aprobada; Testing PASS, 77 tests, 14 E2E autenticados y 26 pruebas pgTAP |
 | C03 | Repositorio remoto de mazos e integración con la aplicación | Completada y aprobada; Testing PASS, implementación `c04287b` |
 | C04 | Verificación y refuerzo de seguridad, autorización y aislamiento de usuarios | Completada y aprobada; Testing PASS, implementación `38d06a9` |
-| C05 | Vinculación, transferencia y migración de datos | No autorizada |
+| C05 | Vinculación, transferencia y migración de datos | Completada y aprobada; Testing PASS, implementación `8d8e542` |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
@@ -78,3 +78,11 @@ Autorización posterior explícita: ejecutar exclusivamente C04 y detenerse ante
 Develop añadió controles de origen y tipo, lectura acotada, límites compartidos en TypeScript/PostgreSQL, cancelación ligada a la identidad y cookies `HttpOnly`/`SameSite`. La migración C04 conserva RLS, `SECURITY INVOKER`, `search_path = ''`, privilegios restrictivos y rollback transaccional. Las respuestas privadas no se almacenan; las API también varían por cookie. Next gestiona el `Vary` RSC de la página protegida, cuya garantía observable es `private, no-store`.
 
 Testing independiente emitió **PASS** final: lint, typecheck y build verdes; 86/86 unitarios; 17/17 E2E locales autenticados; 44/44 pgTAP; matriz A/B/anónimo, acceso ajeno, sesiones manipuladas, carrera de cuenta, CSRF/origen, límites, caché, secretos, privilegios y `search_path` verificados. Implementación: `38d06a9`; evidencia: `agent-runs/C04.md`. C05 y fases posteriores permanecen sin autorización.
+
+## Cierre de C05 y Fase C
+
+Autorización posterior explícita: ejecutar exclusivamente C05. La pantalla `/datos` permite a una persona autenticada revisar su colección IndexedDB, seleccionar mazos importables y confirmar voluntariamente un único lote transaccional hacia su cuenta Supabase. Los duplicados probables y las colisiones de identificador se omiten por defecto con su motivo; la colección local nunca se modifica, elimina, mezcla ni sincroniza.
+
+La migración C05 mínima refuerza `import_decks(jsonb)` para rechazar atómicamente identificadores remotos existentes o repetidos en el lote, incluida una carrera posterior a la vista previa. Testing independiente emitió **PASS**: lint, typecheck y build; 90/90 unitarios; 18/18 E2E locales autenticados; 13/13 E2E del modo local con 5 omisiones esperadas; 49/49 pgTAP. Verificó selección, conservación de datos, cancelación, reintento, rollback, cambio de cuenta, repetición segura, persistencia y ausencia de regresiones. Implementación: `8d8e542`; evidencia: `agent-runs/C05.md`.
+
+Fase C queda completada y cerrada. Fase D y posteriores no están autorizadas; no iniciar publicación ni trabajo adicional.

@@ -1,6 +1,6 @@
-# Supabase: esquema C01, autenticación C02, mazos remotos C03 y seguridad C04
+# Supabase: esquema C01, autenticación C02, mazos remotos C03, seguridad C04 y transferencia C05
 
-C01 creó el esquema y la RPC transaccional; C02 conectó Supabase Auth; C03 integra los mazos remotos; C04 verifica y refuerza su seguridad sin sustituir ni migrar la colección local. Dexie continúa almacenando mazos cuando no hay sesión y siempre conserva el catálogo y las imágenes. Iniciar o cerrar sesión no vincula, sube, elimina ni sobrescribe la colección local.
+C01 creó el esquema y la RPC transaccional; C02 conectó Supabase Auth; C03 integra los mazos remotos; C04 verifica y refuerza su seguridad; C05 permite una transferencia local voluntaria y explícita. Dexie continúa almacenando mazos cuando no hay sesión y siempre conserva el catálogo, imágenes y los mazos locales originales. Iniciar o cerrar sesión no vincula, sube, elimina ni sobrescribe la colección local.
 
 ## Autenticación C02
 
@@ -107,6 +107,23 @@ El repositorio remoto queda ligado al `userId` verificado que lo creó. Al cambi
 2. Ejecuta `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`; el cierre aprobado obtuvo 86/86 unitarios.
 3. Con Supabase y Mailpit locales configurados, ejecuta `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e`; el cierre obtuvo 17/17 y cubre origen ajeno, payloads, sesiones, cambio A→B, caché y aislamiento.
 4. Comprueba que `.env.local` continúa ignorado y que el bundle público y el historial no contienen claves secretas ni `service_role`. No imprimas valores de credenciales durante esta revisión.
+
+## Transferencia local voluntaria C05
+
+La pantalla `/datos` muestra el panel de transferencia únicamente cuando existe una identidad remota verificada. La persona debe cargar la vista previa, seleccionar los mazos importables y confirmar explícitamente el lote. Los mazos nuevos aparecen seleccionados por defecto; una colisión de ID o un posible duplicado de contenido se deshabilita y explica. La autenticación por sí sola nunca inicia una transferencia.
+
+La vista previa lee Dexie directamente sin incorporarlo a la colección remota activa. La escritura reutiliza la validación compartida, `DeckRepository.importDecks` y `POST /api/decks/import`; no existe sincronización posterior. Éxito, lote vacío, cancelación y error producen estados explícitos, y un fallo permite reintentar. Cambiar de cuenta aborta las peticiones de la identidad anterior e invalida la vista previa, confirmación y resumen anteriores.
+
+La migración `20261125000400_c05_non_overwriting_import.sql` sustituye de forma mínima `public.import_decks(jsonb)` para prevalidar todo el lote y rechazar IDs ya existentes para el usuario o repetidos dentro de la petición. Conserva `SECURITY INVOKER`, `search_path = ''`, propiedad mediante `auth.uid()`, RLS y ejecución exclusiva de `authenticated`. La comprobación y la escritura ocurren en una transacción: una carrera, entrada inválida o fallo revierte el lote completo y nunca sobrescribe un mazo remoto.
+
+### Validación local de C05
+
+1. Ejecuta `npx supabase db reset` y `npx supabase test db`; deben superar 49 pruebas pgTAP, incluidas colisiones, IDs repetidos y rollback C05.
+2. Ejecuta `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`; el cierre aprobado obtuvo 90/90 unitarios.
+3. Con Supabase y Mailpit locales configurados, ejecuta `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e`; el cierre obtuvo 18/18 y cubre transferencia selectiva, cancelación, repetición, red/reintento, conservación local, recarga y segundo contexto.
+4. Repite build y E2E sin variables Supabase; deben pasar los 13 escenarios locales y omitir explícitamente los 5 que necesitan Supabase.
+
+Las pruebas usan exclusivamente usuarios, mazos y perfiles sintéticos. PostgreSQL puede normalizar dos representaciones textuales equivalentes de `timestamptz`; el instante de `createdAt` y `updatedAt` se conserva. C05 no usa proyectos remotos ni datos personales.
 
 ## Aplicación local reproducible
 
