@@ -50,7 +50,14 @@ jobs:
           version: 3.4.0
 
       - name: Start local Supabase
-        run: supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        shell: bash
+        run: |
+          supabase_log="$(mktemp)"
+          trap 'rm -f "$supabase_log"' EXIT
+          if ! supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$supabase_log" 2>&1; then
+            echo "::error::Supabase local failed to start; credential-bearing output was suppressed."
+            exit 1
+          fi
 
       - name: Apply migrations and synthetic seed
         run: supabase db reset
@@ -63,7 +70,10 @@ jobs:
         run: |
           status_file="$(mktemp)"
           trap 'rm -f "$status_file"' EXIT
-          supabase status -o env > "$status_file"
+          if ! supabase status -o env > "$status_file" 2>&1; then
+            echo "::error::Could not read local Supabase status; credential-bearing output was suppressed."
+            exit 1
+          fi
           publishable_key="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' "$status_file")"
           test -n "$publishable_key"
           echo "::add-mask::$publishable_key"
@@ -97,7 +107,14 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
-        run: supabase stop --no-backup
+        shell: bash
+        run: |
+          supabase_log="$(mktemp)"
+          trap 'rm -f "$supabase_log"' EXIT
+          if ! supabase stop --no-backup > "$supabase_log" 2>&1; then
+            echo "::error::Supabase local failed to stop; output was suppressed."
+            exit 1
+          fi
 
       - name: Upload limited Playwright diagnostics
         if: failure()
