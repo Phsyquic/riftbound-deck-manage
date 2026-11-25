@@ -4,6 +4,11 @@ test("vista visual, ampliación, lista escrita, copia y caché offline sin modif
   page,
 }) => {
   await page.goto("/");
+  // The browser-only application loads after the Next.js shell. Do not open
+  // an empty database from the fixture before Dexie has created its schema.
+  await expect.poll(() => page.evaluate(async () =>
+    (await indexedDB.databases()).find((db) => db.name === "riftbound-deck-manager")?.version,
+  )).toBe(20);
   const image = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 300;

@@ -8,6 +8,9 @@ export default defineConfig(
   {
     ignores: [
       "dist/**",
+      ".next/**",
+      "out/**",
+      "next-env.d.ts",
       "public/ocr/**",
       "coverage/**",
       "test-results/**",
@@ -32,8 +35,13 @@ export default defineConfig(
   {
     files: ["src/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
-    plugins: { "react-hooks": reactHooks },
-    rules: reactHooks.configs.recommended.rules,
+    // Register only the rules: the package also exports nested legacy configs
+    // whose types do not match ESLint 10's flat Plugin.configs contract.
+    plugins: { "react-hooks": { rules: reactHooks.rules } },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
+    },
   },
   {
     files: ["tests/**/*.ts", "scripts/**/*.mjs", "*.config.{ts,mjs}"],

@@ -1,6 +1,8 @@
 # Dependencias y recursos generados
 node_modules/
 dist/
+.next/
+out/
 public/ocr/
 
 # Variables locales y credenciales (solo la plantilla se versiona)

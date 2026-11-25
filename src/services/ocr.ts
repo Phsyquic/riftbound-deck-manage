@@ -15,7 +15,7 @@ export async function recognizeImage(
     throw new Error(
       "La imagen es demasiado grande. Reduce su resolución a menos de 40 megapíxeles.",
     );
-  const base = new URL(`${import.meta.env.BASE_URL}ocr/`, location.href).href;
+  const base = new URL("/ocr/", location.href).href;
   let worker: Worker | undefined;
   let rejectStop: (reason: Error) => void = () => {};
   let stopped = false;

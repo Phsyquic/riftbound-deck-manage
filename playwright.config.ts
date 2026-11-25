@@ -10,9 +10,9 @@ export default defineConfig({
     viewport: { width: 1440, height: 1000 },
   },
   webServer: {
-    command: "npm run dev",
+    command: process.env.PLAYWRIGHT_PRODUCTION ? "npm run start" : "npm run dev",
     url: "http://localhost:5173",
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    reuseExistingServer: false,
+    timeout: 60_000,
   },
 });

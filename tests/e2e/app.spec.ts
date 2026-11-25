@@ -314,7 +314,8 @@ test("error del catálogo es recuperable y la vista inicial se adapta a móvil",
   await page
     .getByRole("button", { name: "Descargar catálogo", exact: true })
     .click();
-  await expect(page.getByRole("alert")).toContainText("503");
+  // Next.js has its own route announcement alert outside the application's main.
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("503");
   await page.screenshot({
     path: "test-results/empty-desktop.png",
     fullPage: true,

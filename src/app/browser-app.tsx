@@ -1,7 +1,12 @@
-import { StrictMode, Component, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
-import App from "./App";
-import "./styles.css";
+"use client";
+
+import dynamic from "next/dynamic";
+import { Component, type ReactNode } from "react";
+
+// The existing application uses navigator and IndexedDB. Load its entire
+// module tree in the browser so neither rendering nor imports access them on SSR.
+const App = dynamic(() => import("../App"), { ssr: false });
+
 class ErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }
@@ -25,10 +30,11 @@ class ErrorBoundary extends Component<
     );
   }
 }
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
+
+export default function BrowserApp() {
+  return (
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
-  </StrictMode>,
-);
+  );
+}

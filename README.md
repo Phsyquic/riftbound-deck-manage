@@ -1,10 +1,18 @@
 # Riftbound Deck Manager
 
-Aplicación local para Windows, creada con React, TypeScript y Vite. Importa, revisa y organiza decklists de Riftbound TCG. Los mazos y el catálogo se guardan en IndexedDB mediante Dexie.js. No necesita cuentas, backend ni servicios de pago.
+Aplicación local para Windows, creada con Next.js App Router, React y TypeScript. Importa, revisa y organiza decklists de Riftbound TCG. Los mazos y el catálogo se guardan en IndexedDB mediante Dexie.js. No necesita cuentas, backend de datos ni servicios de pago.
 
 ## Instalación en Windows
 
-Entorno observado para esta base: **Node.js 20.17.0 y npm 10.8.2** (comprobados con `node --version` y `npm --version`). Se necesita Microsoft Edge o Chrome actualizado. Estas versiones documentan el entorno existente; no equivalen a recomendar Node 20 para instalaciones futuras ni a haber validado todas las versiones posteriores. La adopción de una LTS con soporte vigente queda pendiente de verificar con instalación limpia, pruebas y compilación.
+Entorno de B01: **Node.js 24.22.3 LTS y npm 11.19.1**, Next.js 16.4.6, React 19.3.1 y TypeScript 5.9.3. Se necesita Microsoft Edge o Chrome actualizado. `package.json` limita Node a la rama 24 desde 24.22.3 y npm a la rama 11 desde 11.19.1; Node 20.17 ya no es el entorno admitido.
+
+Puedes instalar Node 24 compatible o utilizar el ZIP portable oficial de [Node.js 24.22.3](https://nodejs.org/dist/v24.22.3/). Para el portable, descarga `node-v24.22.3-win-x64.zip`, verifica su SHA256 contra `SHASUMS256.txt` del mismo directorio y extráelo en `.cache/`. Actívalo solo en la sesión de PowerShell actual, sin modificar el PATH del sistema:
+
+```powershell
+$env:PATH = "$(Get-Location)\.cache\node-v24.22.3-win-x64;$env:PATH"
+node --version
+npm.cmd --version
+```
 
 Abre PowerShell en esta carpeta:
 
@@ -17,7 +25,7 @@ Abre **http://localhost:5173**. Si PowerShell impide ejecutar `npm.ps1`, utiliza
 
 `package-lock.json` se conserva en Git junto con `package.json`. Usa `npm ci` para instalar las versiones resueltas por el lockfile: sustituye `node_modules` y falla si ambos archivos no concuerdan, sin actualizar el lockfile. Reserva `npm install` para cambios intencionados de dependencias y revisa entonces ambos archivos. El comando documenta el procedimiento reproducible; su ejecución y los resultados de pruebas deben registrarse por separado.
 
-La aplicación no necesita variables de entorno propias. `.env.example` documenta esta situación sin credenciales; los archivos `.env*` locales se excluyen de Git salvo esa plantilla. Nunca guardes secretos en variables `VITE_*`, porque se incluyen en el código servido al navegador. También se excluyen dependencias, recursos OCR generados, cachés, temporales y resultados de pruebas; el código, la documentación, la configuración de agentes y el lockfile se versionan.
+La aplicación no necesita variables de entorno propias. `.env.example` documenta esta situación sin credenciales; los archivos `.env*` locales se excluyen de Git salvo esa plantilla. Nunca guardes secretos en variables `NEXT_PUBLIC_*`, porque se incluyen en el código servido al navegador. También se excluyen dependencias, recursos OCR generados, `.next`, cachés, temporales y resultados de pruebas; el código, la documentación, la configuración de agentes y el lockfile se versionan.
 
 La instalación necesita Internet. El script `postinstall` copia el worker, los motores WASM y el idioma inglés de Tesseract a `public/ocr/`. Si instalaste con scripts desactivados, ejecuta:
 
@@ -29,10 +37,18 @@ Para ejecutar una compilación local:
 
 ```powershell
 npm run build
-npm run preview
+npm run start
 ```
 
-Detén el servidor de desarrollo con Ctrl+C antes de iniciar la vista de producción: ambos utilizan el **mismo puerto 5173** y rechazan cambiar de puerto automáticamente para mantener el origen del almacenamiento.
+Detén el servidor de desarrollo con Ctrl+C antes de iniciar el servidor de producción: ambos utilizan el **mismo puerto 5173** y rechazan cambiar de puerto automáticamente para mantener el origen del almacenamiento. `npm run preview` es un alias de `npm run start`; producción necesita primero `npm run build`.
+
+### Migración desde Vite (B01)
+
+Antes de actualizar, exporta tu colección JSON desde **Datos y copias** y conserva el archivo fuera del navegador. Después inicia Next.js en **http://localhost:5173**, con el mismo perfil: el esquema, host y puerto deben coincidir exactamente. `https`, `127.0.0.1`, otro puerto o perfil tienen un almacenamiento distinto. B01 mantiene el nombre y las versiones del esquema Dexie; no mueve ni borra bases. La copia JSON contiene mazos, no catálogo ni imágenes. Importarla añade copias cuando ya existen sus identificadores: no es necesario reimportarla si la colección ya aparece.
+
+Si la colección parece vacía, vuelve al origen y perfil anteriores (iniciando allí el servidor si hace falta), exporta el JSON e impórtalo en el destino. No borres los datos del sitio durante la recuperación.
+
+`src/app/layout.tsx` conserva los metadatos, idioma, CSS y contenedor originales; `page.tsx` sirve la única ruta `/`. El envoltorio cliente carga `App` con `ssr: false` porque su árbol usa `navigator` e IndexedDB. La shell se sirve desde Next.js y los datos locales se leen únicamente en el navegador. Se conserva el límite de errores original y Strict Mode; no se han creado rutas funcionales nuevas. Los recursos OCR continúan en `public/ocr`, servidos desde `/ocr/` y generados por `postinstall`.
 
 ## Primer uso y funcionamiento sin Internet
 
@@ -105,6 +121,7 @@ Puedes solicitar almacenamiento persistente en **Datos y copias**. El navegador 
 
 ```text
 src/
+  app/              Shell App Router y límite de ejecución en navegador
   components/       Importación, revisión, visor visual/texto y confirmaciones
   models/types.ts   Cartas, mazos, secciones y versión del backup
   services/
@@ -127,7 +144,7 @@ tests/
   e2e/viewer.spec.ts Vistas, ampliación, copia, modo offline y datos sin cambios
 ```
 
-Los modelos y los servicios no dependen de React. `base: './'` genera recursos relativos y los archivos OCR se incluyen en `dist`. Para Tauri, el frontend puede apuntar a `dist` y utilizar `npm run dev` en desarrollo; la lógica de importación, validación y backups se reutiliza. Quedan para esa fase la configuración de Tauri/WebView2, los permisos de red y CSP del worker/WASM, y la integración opcional de archivos nativos.
+Los modelos y los servicios no dependen de React. Esta versión utiliza un servidor Next.js local y genera `.next`; ya no genera el `dist` de Vite. Una futura integración con Tauri necesitará evaluar su empaquetado y servidor o exportación estática. La lógica de importación, validación y backups se conserva. Quedan para esa fase la configuración de Tauri/WebView2, los permisos de red y CSP del worker/WASM, y la integración opcional de archivos nativos.
 
 IndexedDB en WebView2 pertenece a un origen/perfil distinto al navegador. La migración inicial a escritorio se realizará exportando e importando JSON; los datos del navegador no aparecen automáticamente en Tauri. No hay código de Tauri ni backend remoto en este MVP.
 
@@ -143,7 +160,20 @@ npm run build
 
 `lint` comprueba JavaScript, TypeScript y hooks de React en el código, las pruebas, los scripts y las configuraciones. `typecheck` comprueba la aplicación en modo estricto y, mediante `tsconfig.tooling.json`, las pruebas unitarias y E2E, los scripts y las configuraciones. Estos controles no ejecutan las pruebas de navegador; para ello se usa `test:e2e`.
 
-Para conservar compatibilidad con Node 20.17, las herramientas de lint tienen versiones fijadas. El override de `@typescript-eslint/typescript-estree@8.48.0` limita su dependencia `minimatch` a `11.0.1`, que corrige [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249). Se verificó la integración utilizada por el parser (`allowDefaultProject`, con coincidencias y rechazos). Revisa este override al actualizar TypeScript ESLint o Node; no se aplica a otras dependencias. ESLint 9 está fuera de soporte y deberá revisarse junto con el entorno.
+ESLint 10.15.0, TypeScript ESLint 8.74.0 y React Hooks 7.1.1 sustituyen las herramientas anteriores, conservando las reglas de hooks existentes. Se elimina el override transitorio de `minimatch`. TypeScript 5.9.3 se mantiene dentro del rango compatible del parser (`>=4.8.4 <6.1.0`), sin adoptar TypeScript 7. Next.js requiere Node >=20.9 y ESLint 10 requiere ^20.19, ^22.13 o >=24; el entorno Node 24 satisface ambos. Referencias oficiales: [instalación Next.js](https://nextjs.org/docs/app/getting-started/installation), [soporte Next.js](https://nextjs.org/support-policy), [Node LTS](https://nodejs.org/en/about/previous-releases), [React](https://react.dev/versions), [ESLint 10](https://eslint.org/docs/latest/use/migrate-to-10.0.0) y [compatibilidad TypeScript ESLint](https://typescript-eslint.io/users/dependency-versions/).
+
+`typecheck` genera primero los tipos de rutas con `next typegen`, por lo que también funciona antes de la primera compilación. Vite deja de ser el servidor y compilador de la aplicación; puede seguir apareciendo como dependencia interna de Vitest.
+
+Para verificar el servidor de producción con los mismos tests E2E y perfiles aislados:
+
+```powershell
+npm run build
+$env:PLAYWRIGHT_PRODUCTION = "1"
+npm run test:e2e
+Remove-Item Env:PLAYWRIGHT_PRODUCTION
+```
+
+Playwright inicia su propio servidor y falla si el puerto ya está ocupado; nunca reutiliza una aplicación que esté abierta con datos personales. Sin esa variable utiliza `npm run dev`.
 
 Las pruebas de navegador usan Microsoft Edge instalado en Windows, en modo headless. Playwright inicia y detiene el servidor automáticamente cuando no existe uno en el puerto 5173. Las pruebas utilizan contextos temporales y no alteran tu perfil habitual.
 
