@@ -20,7 +20,7 @@ Para un guardado completo, la integración futura debe invocar `public.save_deck
 
 Requisitos: Docker en ejecución y Supabase CLI. No se deben usar una base remota ni datos personales para esta validación.
 
-1. Desde la raíz, ejecuta `supabase init` solo si todavía no existe `supabase/config.toml` (el CLI conserva `migrations/`, `tests/` y `seed.sql`).
+1. Desde la raíz, ejecuta `supabase init` solo si todavía no existe `supabase/config.jsonc` (el CLI conserva `migrations/`, `tests/` y `seed.sql`). Supabase CLI 3.4.0 genera `config.jsonc`; `supabase init --force` elimina configuraciones antiguas `config.toml`/`config.json`, por lo que `config.jsonc` es la configuración versionada y reproducible de este proyecto.
 2. Ejecuta `supabase start`.
 3. Ejecuta `supabase db reset`. Recrea la base local, aplica por orden `supabase/migrations/*.sql` y después carga `supabase/seed.sql`.
 4. Ejecuta `supabase test db`. La prueba pgTAP verifica estructura, restricciones, atomicidad, cascada, permisos anónimos, RLS entre dos usuarios y protección de `owner_id`.
@@ -30,7 +30,7 @@ También deben ejecutarse `npm run lint`, `npm run typecheck`, `npm test` y `npm
 
 ## Datos sintéticos
 
-`supabase/seed.sql` crea dos usuarios reservados `@example.invalid`, un mazo y dos entradas sin información personal. Incluye un ID heredado no UUID, una carta resuelta, una pendiente, texto multilínea y todas las clases de metadatos que deben conservarse. Es solo para desarrollo local; no se debe ejecutar sobre producción.
+`supabase/seed.sql` crea dos usuarios reservados `@example.invalid`, un mazo y dos entradas sin información personal. Incluye un ID heredado no UUID, una carta resuelta, una pendiente, texto multilínea y todas las clases de metadatos que deben conservarse. Las pruebas distinguen explícitamente un salto de línea real de la secuencia literal `\n` para evitar pérdidas durante la serialización JSON. Es solo para desarrollo local; no se debe ejecutar sobre producción.
 
 ## Aplicación posterior a un proyecto Supabase
 

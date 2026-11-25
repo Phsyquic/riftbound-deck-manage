@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.decks'::regclass),
@@ -51,19 +51,21 @@ select lives_ok(
     '2025-01-01T10:00:00Z', '2025-01-02T11:00:00Z',
     '[
       {"id":"entry-shared","section":"main","quantity":3,"name":"Resolved","cardId":"card-1","original":"3 Resolved"},
-      {"id":"entry-unresolved","section":"sideboard","quantity":2,"name":"Pending","original":"2x\\nPending"}
+      {"id":"entry-unresolved","section":"sideboard","quantity":2,"name":"Pending","original":"2x\nPending"},
+      {"id":"entry-literal-escape","section":"sideboard","quantity":1,"name":"Literal escape","original":"Literal\\nsequence"}
     ]'::jsonb
   )$$,
   'owner A can atomically save a complete deck'
 );
 select is((select count(*) from public.decks), 1::bigint, 'owner A sees own deck');
-select is((select count(*) from public.deck_entries), 2::bigint, 'both entries are saved');
+select is((select count(*) from public.deck_entries), 3::bigint, 'all entries are saved');
 select results_eq(
   $$select id, section, quantity, name, card_id, original
     from public.deck_entries order by position$$,
   $$values
     ('entry-shared'::text, 'main'::text, 3, 'Resolved'::text, 'card-1'::text, '3 Resolved'::text),
-    ('entry-unresolved'::text, 'sideboard'::text, 2, 'Pending'::text, null::text, E'2x\nPending'::text)$$,
+    ('entry-unresolved'::text, 'sideboard'::text, 2, 'Pending'::text, null::text, E'2x\nPending'::text),
+    ('entry-literal-escape'::text, 'sideboard'::text, 1, 'Literal escape'::text, null::text, E'Literal\\nsequence'::text)$$,
   'entry fields and array order are preserved'
 );
 select results_eq(
@@ -84,6 +86,11 @@ select is(
   (select original from public.deck_entries where id = 'entry-unresolved'),
   E'2x\nPending',
   'multiline original text is preserved'
+);
+select is(
+  (select original from public.deck_entries where id = 'entry-literal-escape'),
+  E'Literal\\nsequence',
+  'literal backslash-n text is preserved distinctly'
 );
 
 select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
