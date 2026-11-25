@@ -41,7 +41,7 @@ async function load(url: string, printingId?: string): Promise<LoadedImage> {
       // sized images support CORS; the original Riot/TCGplayer URLs may not.
       try {
         const details = await fetch(
-          `https://api.rifthunt.com/cards/${encodeURIComponent(printingId)}`,
+          `/api/catalog/cards/${encodeURIComponent(printingId)}`,
           { signal: AbortSignal.timeout(15_000), credentials: "omit" },
         );
         if (details.ok) {

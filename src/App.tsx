@@ -946,7 +946,11 @@ export default function App() {
           <span>
             RIFTBOUND <span className="muted">/ DECK MANAGER</span>
           </span>
-          <span>Hecho para construir tu próxima jugada.</span>
+          <span>
+            Riftbound Deck Manager was created under Riot Games&apos; "Legal
+            Jibber Jabber" policy using assets owned by Riot Games. Riot Games
+            does not endorse or sponsor this project.
+          </span>
         </footer>
       </div>
       <input

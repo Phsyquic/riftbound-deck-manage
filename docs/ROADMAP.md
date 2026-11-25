@@ -17,7 +17,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C05 | Vinculación, transferencia y migración de datos | Completada y aprobada; Testing PASS, implementación `8d8e542` |
 | D01 | E2E contra build de producción y automatización CI | Completada y aprobada; Testing PASS, implementación `0b644e5`, corrección `b6d2a4d` |
 | D02 | README, arquitectura, demo y evidencia de agentes | Completada y aprobada; Testing PASS, implementación `a189441` |
-| D03 | Publicación y verificación remota | No autorizada |
+| D03 | Publicación y verificación remota | Saneamiento local autorizado; publicación/despliegue prohibidos; no completada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
 
@@ -103,4 +103,17 @@ El README orientado al evaluador, la arquitectura, la demo local reproducible, l
 
 Testing siguió el README desde una copia aislada y emitió **PASS**: `npm ci`, lint, typecheck, build, 90/90 unitarios, cuatro migraciones y seed, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 E2E locales con cinco omisiones esperadas. También contrastó arquitectura, demo, enlaces, hashes, evidencia A02/C04/C05/D01 y ausencia de secretos o datos personales. Implementación: `a189441`; evidencia: `agent-runs/D02.md`.
 
-D02 queda completada y aprobada. D03 y las fases posteriores permanecen sin autorización: no se publicó GitHub, no se ejecutó Actions remoto, no se crearon proyectos o cuentas remotos y no se desplegó en Vercel.
+D02 queda completada y aprobada. Posteriormente se autorizó solo el saneamiento local de D03: no se publicó GitHub, no se ejecutó Actions remoto, no se crearon proyectos o cuentas remotos y no se desplegó en Vercel.
+
+## D03 — saneamiento local previo a publicación
+
+Se autorizó exclusivamente el saneamiento y la validación local, incluida la
+reescritura controlada de los 28 commits originales para retirar datos
+privados. No se autorizaron GitHub, recursos remotos, Vercel, contrataciones ni
+las fases E/F. D03 no puede declararse completada.
+
+La revisión legal de 2026-11-25 confirma que Riot exige licencia escrita o
+clave API específica y registro para una aplicación Riftbound. RiftHunt permite
+su API sin clave bajo límites y caché, pero no concede derechos sobre cartas,
+texto o arte de Riot. La publicación con esos recursos permanece bloqueada.
+Estado y fuentes: `LEGAL.md`. OCR y licencias: `../THIRD_PARTY_NOTICES.md`.

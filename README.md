@@ -151,7 +151,8 @@ Unknown synthetic cards remain reviewable rather than being silently replaced; t
 
 ## Limitations and roadmap
 
-- No GitHub publication, Vercel deployment, remote Supabase project/account, public URL, or remote CI run exists. Those actions belong to D03.
+- No GitHub publication, Vercel deployment, remote Supabase project/account, public URL, or remote CI run exists. D03 local sanitation is in progress, but all remote actions remain prohibited.
+- Publication with Riot card data, text or art is blocked until a written Riot license or app-specific Riot API key is verified. RiftHunt API permission does not replace Riot authorization.
 - Remote availability is unverified; Supabase flows currently use the local stack.
 - There is no bidirectional/offline sync. Transfer is explicit, selective, one-way, and non-destructive.
 - There is no complete sourced competitive-legality validator.
@@ -160,4 +161,7 @@ Unknown synthetic cards remain reviewable rather than being silently replaced; t
 
 See the status-separated [Speed Paradigm checklist](docs/SPEED_PARADIGM_CHECKLIST.md). Product-quality phase E and optional phase F are not started.
 
-Riftbound and its cards belong to their respective rights holders. This project is not affiliated with Riot Games.
+See [legal and publication status](docs/LEGAL.md) and
+[third-party notices](THIRD_PARTY_NOTICES.md). Riftbound Deck Manager was
+created under Riot Games' "Legal Jibber Jabber" policy using assets owned by
+Riot Games. Riot Games does not endorse or sponsor this project.

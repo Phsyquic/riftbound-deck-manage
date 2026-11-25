@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas: los E2E ejecutan el build real de producción, existe un workflow reproducible de CI para Linux y la entrega local está documentada para un evaluador externo. D03 y las fases posteriores no están autorizadas; sin publicación ni despliegue.
+Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. De D03 solo está autorizado el saneamiento local previo a publicación. GitHub, recursos remotos, despliegue, contrataciones y fases E/F siguen prohibidos. D03 no está completada.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | C05 | Completada y aprobada | Testing independiente PASS: 90/90 unitarios, 18/18 E2E locales autenticados, 13/13 E2E locales y 49/49 pgTAP. Implementación `8d8e542`; evidencia en `agent-runs/C05.md`. |
 | D01 | Completada y aprobada | Testing PASS tras dos ciclos: build real, Chromium administrado, 90/90 unitarios, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 locales con 5 omisiones. Implementación `0b644e5`; corrección `b6d2a4d`; evidencia en `agent-runs/D01.md`. |
 | D02 | Completada y aprobada | Testing PASS independiente desde copia aislada: documentación, enlaces, seguridad y batería completa verificados. Implementación `a189441`; evidencia en `agent-runs/D02.md`. |
+| D03 | En curso; saneamiento local | Respaldo privado preservado; correcciones y revisión independiente pendientes. Publicación bloqueada por falta de licencia escrita o clave Riot específica verificada. Evidencia en `agent-runs/D03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -119,3 +120,16 @@ Testing definió los criterios antes de implementar. Develop (`/root/d02_develop
 Testing (`/root/d02_testing`) revisó `a189441` desde una copia aislada y emitió **PASS** sin defectos reproducibles. Ejecutó `npm ci`, lint, typecheck, 90/90 unitarios, build local, Supabase local con cuatro migraciones y seed, 49/49 pgTAP, build autenticado, 18/18 E2E autenticados, reconstrucción local y 13/13 E2E con cinco omisiones esperadas. Verificó además enlaces relativos, hashes, diagramas, rutas/etiquetas de demo, ausencia de secretos/PII y correspondencia entre arquitectura y código.
 
 No hubo cambios funcionales, de dependencias, esquema o datos. El recorrido manual no se repitió clic por clic además de su equivalente E2E; Linux/Actions remoto, GitHub, Supabase/Vercel remotos, cuenta demo y URL pública siguen pendientes de D03. D02 queda cerrada; no iniciar D03 ni fases posteriores sin autorización expresa.
+
+## D03 — saneamiento local previo a publicación
+
+Autorizado exclusivamente para correcciones y validación locales. La
+publicación, despliegue y creación de recursos remotos continúan prohibidos.
+La publicación con recursos Riot está además bloqueada: no se ha verificado una
+licencia escrita ni una clave API específica. RiftHunt permite su API, pero sus
+términos declaran que no concede los derechos de Riot.
+
+Se preparan avisos legales y OCR, acceso acotado al catálogo mediante servidor
+Next.js, saneamiento del historial y trazabilidad old→new. Testing independiente
+debe auditar el resultado y ejecutar todas las baterías. D03 no se declara
+completada aunque las correcciones locales obtengan PASS.

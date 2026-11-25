@@ -96,7 +96,7 @@ it("usa la URL normal devuelta por RiftHunt y guarda el resultado", async () => 
   vi.stubGlobal("fetch", fetcher);
   await loadCardImage("https://source.example/original.png", "printing-a");
   expect(fetcher.mock.calls[0][0]).toBe(
-    "https://api.rifthunt.com/cards/printing-a",
+    "/api/catalog/cards/printing-a",
   );
   expect(fetcher.mock.calls[1][0]).toBe(
     "https://images.rifthunt.com/sample.webp",

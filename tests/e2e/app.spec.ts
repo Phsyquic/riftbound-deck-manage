@@ -60,7 +60,7 @@ for (const format of ["Markdown", "líneas separadas"]) {
       .filter(
         (card, i, all) => all.findIndex((c) => c.name === card.name) === i,
       );
-    await page.route("https://api.rifthunt.com/bulk/cards", (route) =>
+    await page.route("**/api/catalog", (route) =>
       route.fulfill({ json: { cards } }),
     );
     await page.goto("/");
@@ -146,7 +146,7 @@ for (const format of ["Markdown", "líneas separadas"]) {
 test("importa, exige revisión, persiste, edita, duplica, exporta, restaura y elimina", async ({
   page,
 }) => {
-  await page.route("https://api.rifthunt.com/bulk/cards", (route) =>
+  await page.route("**/api/catalog", (route) =>
     route.fulfill({ json: catalog }),
   );
   await page.goto("/");
@@ -322,7 +322,7 @@ test("OCR real funciona sin ninguna petición externa", async ({
 test("error del catálogo es recuperable y la vista inicial se adapta a móvil", async ({
   page,
 }) => {
-  await page.route("https://api.rifthunt.com/bulk/cards", (route) =>
+  await page.route("**/api/catalog", (route) =>
     route.fulfill({ status: 503, body: "unavailable" }),
   );
   await page.goto("/");

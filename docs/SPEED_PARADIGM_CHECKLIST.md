@@ -33,9 +33,13 @@ Status: **verified** means an approved record contains independent evidence; **l
 | Free database active before evaluation | D03 | Requires availability check |
 | Final mobile/desktop/keyboard review | Later/final delivery | Desktop automation and selected accessibility exist; full review not claimed |
 | Drafts not presented as legal decks | Verified | UI/docs preserve review status; legality validator remains future work |
+| Riot license / app-specific API key | Blocked | None verified; publication with Riot resources prohibited; see [legal status](LEGAL.md) |
+| OCR third-party licenses | Local; D03 review pending | [Notices](../THIRD_PARTY_NOTICES.md) copied beside generated OCR resources |
+| RiftHunt access terms | Local; D03 review pending | Fixed same-origin handlers, daily shared cache, identifying User-Agent and defensive limits |
 
 ## Executed, inspected, pending
 
 - **Executed independently in D02:** isolated `npm ci`, lint, typecheck, 90 unit tests, two production builds, 49 pgTAP, 18 authenticated E2E, 13 local E2E and five justified skips.
 - **Inspected and approved during D02:** commands, routes/services/configuration, architecture boundaries, demo steps, agent configs/records, references, links, hashes and absence of secrets/PII.
-- **Pending D03:** GitHub publication, remote Actions, Supabase/Vercel, private demo credentials, public/incognito smoke tests and deployed-resource verification.
+- **D03 local work in progress:** history/privacy sanitation, legal/OCR notices and constrained catalogue access; independent review pending.
+- **Blocked/prohibited:** publication with Riot resources lacks verified Riot authorization. GitHub publication, remote Actions, Supabase/Vercel, credentials and deployed checks are not authorized in this local-only scope.

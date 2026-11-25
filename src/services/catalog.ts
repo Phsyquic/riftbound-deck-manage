@@ -1,6 +1,6 @@
 import { db } from "./database";
 import type { Card } from "../models/types";
-export const CATALOG_URL = "https://api.rifthunt.com/bulk/cards";
+export const CATALOG_URL = "/api/catalog";
 function imageUrl(value: unknown): string | undefined {
   if (typeof value !== "string") return;
   try {
