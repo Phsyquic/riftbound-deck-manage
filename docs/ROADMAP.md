@@ -15,7 +15,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C03 | Repositorio remoto de mazos e integración con la aplicación | Completada y aprobada; Testing PASS, implementación `c04287b` |
 | C04 | Verificación y refuerzo de seguridad, autorización y aislamiento de usuarios | Completada y aprobada; Testing PASS, implementación `38d06a9` |
 | C05 | Vinculación, transferencia y migración de datos | Completada y aprobada; Testing PASS, implementación `8d8e542` |
-| D01–D03 | CI, documentación de entrega y publicación | No autorizada |
+| D01 | E2E contra build de producción y automatización CI | Completada y aprobada; Testing PASS, implementación `0b644e5`, corrección `b6d2a4d` |
+| D02–D03 | Documentación de entrega y publicación | No autorizadas |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
 
@@ -85,4 +86,12 @@ Autorización posterior explícita: ejecutar exclusivamente C05. La pantalla `/d
 
 La migración C05 mínima refuerza `import_decks(jsonb)` para rechazar atómicamente identificadores remotos existentes o repetidos en el lote, incluida una carrera posterior a la vista previa. Testing independiente emitió **PASS**: lint, typecheck y build; 90/90 unitarios; 18/18 E2E locales autenticados; 13/13 E2E del modo local con 5 omisiones esperadas; 49/49 pgTAP. Verificó selección, conservación de datos, cancelación, reintento, rollback, cambio de cuenta, repetición segura, persistencia y ausencia de regresiones. Implementación: `8d8e542`; evidencia: `agent-runs/C05.md`.
 
-Fase C queda completada y cerrada. Fase D y posteriores no están autorizadas; no iniciar publicación ni trabajo adicional.
+Fase C queda completada y cerrada. D01 fue autorizada posteriormente de forma exclusiva.
+
+## Cierre de D01
+
+Playwright usa Chromium administrado y ejecuta siempre el artefacto previo de `next build` mediante `next start`; ya no depende de Edge, Windows ni del servidor de desarrollo. El workflow de GitHub Actions reproduce en Linux la instalación, lint, typecheck, 90 unitarios, Supabase local con migraciones/seed, 49 pgTAP y las dos pasadas E2E de producción: 18/18 autenticadas y 13/13 locales con 5 omisiones Supabase justificadas.
+
+Testing detectó en el primer ciclo que `supabase start` imprimía credenciales efímeras locales en el log. Develop encapsuló `start`, `status` y `stop` con temporales eliminados siempre, salida sensible suprimida y fallos propagados; Testing verificó la corrección y emitió **PASS** final. Implementación: `0b644e5`; corrección: `b6d2a4d`; evidencia: `agent-runs/D01.md`.
+
+La validación independiente se ejecutó localmente en Windows con Chromium administrado. El workflow Linux fue inspeccionado y sus comandos reproducidos, pero GitHub Actions remoto no se ejecutó porque el repositorio no se publicó; no se declara CI remoto verde. Esa comprobación queda pendiente para D03. D02/D03 y las fases posteriores permanecen sin autorización.

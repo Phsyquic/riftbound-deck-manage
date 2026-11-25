@@ -1,6 +1,6 @@
 # Orquestador de Riftbound Deck Manager
 
-Lee `docs/ROADMAP.md` y `docs/PROGRESS.md` al retomar trabajo. Fase A está completada y aprobada. La autorización posterior cubre exclusivamente B01 (migración a Next.js App Router); al cerrarla, detenerse. No iniciar B02/B03 salvo ajustes mínimos imprescindibles para B01, ni Supabase, autenticación, funcionalidades, rediseño, publicación o cambios de datos locales sin autorización posterior.
+Lee `docs/ROADMAP.md` y `docs/PROGRESS.md` al retomar trabajo. Las fases A, B y C están completadas y aprobadas. D01 está completada y aprobada; detenerse antes de D02/D03. No iniciar documentación de entrega, publicación, despliegues, proyectos remotos, funcionalidades, rediseño o cambios de datos sin autorización posterior.
 
 ## Flujo obligatorio
 

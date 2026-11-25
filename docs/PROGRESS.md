@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y C están completadas y aprobadas. C05 añadió exclusivamente la transferencia voluntaria, selectiva y transaccional de mazos locales hacia la cuenta Supabase autenticada, sin modificar IndexedDB ni mezclar o sincronizar colecciones. Fase D y posteriores no están autorizadas; sin publicación.
+Fases A, B y C están completadas y aprobadas. D01 está completada y aprobada: los E2E ejecutan el build real de producción y existe un workflow reproducible de CI para Linux. D02/D03 y las fases posteriores no están autorizadas; sin publicación ni despliegue.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ Fases A, B y C están completadas y aprobadas. C05 añadió exclusivamente la tr
 | C03 | Completada y aprobada | Testing independiente PASS tras dos ciclos: 85/85 unitarios, 16/16 E2E Supabase, 13/13 E2E locales y 35/35 pgTAP. Implementación `c04287b`; evidencia en `agent-runs/C03.md`. |
 | C04 | Completada y aprobada | Testing independiente PASS final: 86/86 unitarios, 17/17 E2E locales autenticados, 44/44 pgTAP y matriz de autorización/secretos aprobada. Implementación `38d06a9`; evidencia en `agent-runs/C04.md`. |
 | C05 | Completada y aprobada | Testing independiente PASS: 90/90 unitarios, 18/18 E2E locales autenticados, 13/13 E2E locales y 49/49 pgTAP. Implementación `8d8e542`; evidencia en `agent-runs/C05.md`. |
+| D01 | Completada y aprobada | Testing PASS tras dos ciclos: build real, Chromium administrado, 90/90 unitarios, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 locales con 5 omisiones. Implementación `0b644e5`; corrección `b6d2a4d`; evidencia en `agent-runs/D01.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -99,3 +100,13 @@ Una migración C05 mínima endurece `import_decks(jsonb)` para rechazar antes de
 Testing independiente (`/root/c05_testing`) emitió **PASS** sin defectos reproducibles: lint, typecheck y build verdes; 90/90 unitarios; 18/18 E2E de producción con Supabase/Mailpit local; 13/13 E2E sin configuración y 5 omisiones esperadas; `db reset` y 49/49 pgTAP; `git diff --check`. Cubrió colección vacía, uno/varios mazos, selección, conservación, colisiones/duplicados, repetición, cancelación, red/reintento, rollback, ausencia de sesión, cambio de cuenta, IndexedDB intacta, recarga, segundo contexto y ambos modos.
 
 Limitaciones: Windows/Edge headless, usuarios y datos sintéticos, Supabase exclusivamente local; PostgreSQL normaliza la representación textual equivalente de `timestamptz`, conservando el instante. No hubo proyectos remotos, datos personales ni despliegue. Implementación `8d8e542`; evidencia `agent-runs/C05.md`. Fase C queda completada y cerrada. No iniciar Fase D ni posteriores sin autorización.
+
+## D01 — E2E de producción y CI
+
+Testing (`/root/d01_testing`) definió antes de implementar los criterios de checkout limpio, Linux, Chromium explícito, `next build` + `next start`, Supabase efímero, 49 pgTAP, ambas matrices E2E, artefactos limitados y ausencia de secretos. Develop (`/root/d01_develop`) eliminó la dependencia de Edge y del servidor de desarrollo, y creó `.github/workflows/ci.yml` con Node 24.22.3, `npm ci`, navegador/dependencias Linux, lint, typecheck, unitarios, Supabase CLI 3.4.0, migraciones/seed, pgTAP, dos builds y dos recorridos E2E.
+
+Testing emitió **FAIL** en el primer ciclo porque Supabase CLI imprimía `service_role` y otras credenciales efímeras durante `supabase start`. Develop corrigió el workflow en `b6d2a4d`: `start`, `status` y `stop` capturan stdout/stderr en temporales eliminados mediante `trap`, no muestran el contenido y conservan códigos de fallo. La clave publicable se valida y enmascara antes de escribirla en `GITHUB_ENV`. Testing reprodujo éxito, error y limpieza, y emitió **PASS** final.
+
+Evidencia independiente final: instalación aislada y lockfile idéntico; lint, typecheck y build PASS; 90/90 unitarios; reset con cuatro migraciones y seed; 49/49 pgTAP; 18/18 E2E autenticados sin omisiones y 13/13 E2E locales con exactamente 5 omisiones justificadas, siempre contra `next start`; `git diff --check` y estado Git limpios. Se cubren Auth, CRUD remoto, aislamiento/RLS, transferencia selectiva, conservación local, OCR, recursos, navegación y recargas.
+
+Limitación: la ejecución independiente fue local en Windows con Chromium administrado. El workflow para `ubuntu-latest` fue inspeccionado y sus comandos reproducidos, pero no se ejecutó en GitHub Actions porque el repositorio no se publicó. No se declara CI remoto aprobado; queda pendiente para D03. D02/D03 no están iniciadas.

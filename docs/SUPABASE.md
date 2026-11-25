@@ -153,3 +153,11 @@ Solo después de validar localmente y recibir autorización para usar un proyect
 6. Configura únicamente la URL y clave publicable para Auth y CRUD de C03. No copies claves secretas. La creación o conexión de un proyecto remoto requiere autorización posterior; C03 se valida exclusivamente contra Supabase local.
 
 Si Docker o el CLI no están disponibles, los pasos 2–4 de la validación local quedan pendientes; la inspección estática y los controles npm no equivalen a haber ejecutado la migración.
+
+## Automatización local de D01
+
+`.github/workflows/ci.yml` inicia una pila Supabase efímera en Linux, aplica las cuatro migraciones y `seed.sql`, ejecuta 49 pruebas pgTAP y construye la aplicación con la URL y clave publicable de esa pila antes de los 18 E2E autenticados. Después elimina `.next`, reconstruye sin variables Supabase y ejecuta los 13 E2E locales con 5 omisiones justificadas. Ambos recorridos usan `next start` y Chromium instalado explícitamente por Playwright.
+
+Supabase CLI 3.4.0 puede imprimir claves locales completas al iniciar o consultar la pila. Por ello el workflow captura stdout y stderr de `start`, `status` y `stop` en temporales eliminados siempre; solo extrae la clave publicable, la enmascara antes de incorporarla al entorno y nunca muestra el contenido capturado. `db reset` y `test db` conservan su salida de migraciones y resultados. La automatización no usa `service_role`, proyectos remotos, datos reales ni secretos de GitHub.
+
+La equivalencia local y el YAML Linux quedaron validados en D01. No existe todavía una ejecución remota de GitHub Actions porque el repositorio no se publicó; esa comprobación corresponde a D03.
