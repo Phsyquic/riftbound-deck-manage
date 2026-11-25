@@ -251,20 +251,24 @@ test("importa, exige revisión, persiste, edita, duplica, exporta, restaura y el
     fullPage: true,
   });
 });
-test("OCR real funciona sin ninguna petición externa", async ({ page }) => {
+test("OCR real funciona sin ninguna petición externa", async ({
+  page,
+  request,
+}) => {
   const external: string[] = [];
+  const ocrResources = new Set<string>();
   await page.route("**/*", (route) => {
-    if (
-      !new URL(route.request().url()).hostname.match(
-        /^(localhost|127\.0\.0\.1)$/,
-      )
-    ) {
+    const url = new URL(route.request().url());
+    if (!url.hostname.match(/^(localhost|127\.0\.0\.1)$/)) {
       external.push(route.request().url());
       return route.abort();
     }
+    if (url.pathname.startsWith("/ocr/")) ocrResources.add(url.pathname);
     return route.continue();
   });
-  await page.goto("/");
+  // B03: exercise the production App Router entry directly. OCR resources must
+  // remain origin-rooted instead of resolving below the current route.
+  await page.goto("/importar");
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 1000;
@@ -279,9 +283,6 @@ test("OCR real funciona sin ninguna petición externa", async ({ page }) => {
     );
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await page
-    .getByRole("button", { name: "Importar mazo", exact: true })
-    .click();
   await page.getByRole("button", { name: "Subir imagen", exact: true }).click();
   await page
     .locator('input[type=file][accept="image/png,image/jpeg,image/webp"]')
@@ -294,6 +295,17 @@ test("OCR real funciona sin ninguna petición externa", async ({ page }) => {
     timeout: 60_000,
   });
   expect(external).toEqual([]);
+  expect([...ocrResources]).toEqual(
+    expect.arrayContaining([
+      "/ocr/worker.min.js",
+      "/ocr/eng.traineddata.gz",
+    ]),
+  );
+  // The core is fetched from inside the worker and is not exposed to page.route
+  // in every browser. Verify that Next production serves the local WASM too.
+  const core = await request.get("/ocr/tesseract-core-simd.wasm");
+  expect(core.status()).toBe(200);
+  expect((await core.body()).byteLength).toBeGreaterThan(1_000_000);
   await page.getByRole("button", { name: "Revisar importación" }).click();
   await page.getByLabel("Nombre del mazo").fill("OCR sin catálogo");
   await expect(
