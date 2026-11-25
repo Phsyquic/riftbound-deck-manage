@@ -13,7 +13,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C01 | Diseñar e implementar el esquema inicial de Supabase | Completada y aprobada; Testing PASS, 26 pruebas pgTAP |
 | C02 | Autenticación mediante Supabase Auth | Completada y aprobada; Testing PASS, 77 tests, 14 E2E autenticados y 26 pruebas pgTAP |
 | C03 | Repositorio remoto de mazos e integración con la aplicación | Completada y aprobada; Testing PASS, implementación `c04287b` |
-| C04–C05 | Vinculación, transferencia y migración de datos | No autorizadas |
+| C04 | Verificación y refuerzo de seguridad, autorización y aislamiento de usuarios | Completada y aprobada; Testing PASS, implementación `38d06a9` |
+| C05 | Vinculación, transferencia y migración de datos | No autorizada |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
@@ -69,3 +70,11 @@ Autorización posterior explícita: ejecutar exclusivamente C03 y detenerse ante
 Los guardados remotos verifican identidad en servidor, usan RLS y `save_deck`, y nunca aceptan un propietario aportado por el cliente. Una migración C03 mínima incorpora `import_decks(jsonb)` para garantizar rollback de importaciones multi-mazo en una sola transacción. Testing detectó en el primer ciclo una importación parcialmente confirmada y una caída insegura a Dexie cuando fallaba el estado Auth; Develop corrigió ambos defectos y añadió regresiones.
 
 Testing independiente emitió **PASS** en el segundo ciclo: lint, typecheck y build verdes; 85/85 unitarios; 16/16 E2E con Supabase/Mailpit local; 13/13 E2E sin configuración con 3 omisiones esperadas; 35/35 pgTAP, incluidos rollback batch, privilegios y rechazo sin identidad. Implementación: `c04287b`; evidencia: `agent-runs/C03.md`. C04–C05 permanecen sin autorización.
+
+## Cierre de C04
+
+Autorización posterior explícita: ejecutar exclusivamente C04 y detenerse antes de C05. Testing comenzó con una revisión independiente de las protecciones y evidencias C01–C03. Confirmó RLS, RPC, privilegios y aislamiento básico, y detectó una escritura cross-origin autenticada reproducible, límites insuficientes de payload, una carrera de cambio A→B y cookies SSR sin endurecimiento explícito.
+
+Develop añadió controles de origen y tipo, lectura acotada, límites compartidos en TypeScript/PostgreSQL, cancelación ligada a la identidad y cookies `HttpOnly`/`SameSite`. La migración C04 conserva RLS, `SECURITY INVOKER`, `search_path = ''`, privilegios restrictivos y rollback transaccional. Las respuestas privadas no se almacenan; las API también varían por cookie. Next gestiona el `Vary` RSC de la página protegida, cuya garantía observable es `private, no-store`.
+
+Testing independiente emitió **PASS** final: lint, typecheck y build verdes; 86/86 unitarios; 17/17 E2E locales autenticados; 44/44 pgTAP; matriz A/B/anónimo, acceso ajeno, sesiones manipuladas, carrera de cuenta, CSRF/origen, límites, caché, secretos, privilegios y `search_path` verificados. Implementación: `38d06a9`; evidencia: `agent-runs/C04.md`. C05 y fases posteriores permanecen sin autorización.

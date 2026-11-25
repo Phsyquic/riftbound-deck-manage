@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y las tareas C01–C03 están completadas y aprobadas. C03 cerró con repositorios de mazos local y remoto estrictamente separados, persistencia privada en Supabase para sesiones autenticadas y conservación de IndexedDB sin cuenta. C04–C05 y fases posteriores no están autorizadas; sin sincronización, transferencia o migración de colecciones ni publicación.
+Fases A, B y las tareas C01–C04 están completadas y aprobadas. C04 verificó y reforzó RLS, RPC, API, sesiones, caché, cambio de cuenta, validación, privilegios y secretos exclusivamente sobre Supabase local. C05 y fases posteriores no están autorizadas; sin sincronización, transferencia o migración de colecciones ni publicación.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ Fases A, B y las tareas C01–C03 están completadas y aprobadas. C03 cerró con
 | C01 | Completada y aprobada | Testing independiente PASS: migración y seed aplicados localmente, 26/26 pgTAP, integridad, atomicidad y RLS verdes. Implementación `27dcd97`; corrección/configuración `f0cef3a`; evidencia en `agent-runs/C01.md`. |
 | C02 | Completada y aprobada | Testing independiente PASS: Auth local completo, 77/77 unitarios, 14/14 E2E autenticados, 13/13 E2E sin Auth y 26/26 pgTAP. Implementación `1c211e5`; evidencia en `agent-runs/C02.md`. |
 | C03 | Completada y aprobada | Testing independiente PASS tras dos ciclos: 85/85 unitarios, 16/16 E2E Supabase, 13/13 E2E locales y 35/35 pgTAP. Implementación `c04287b`; evidencia en `agent-runs/C03.md`. |
+| C04 | Completada y aprobada | Testing independiente PASS final: 86/86 unitarios, 17/17 E2E locales autenticados, 44/44 pgTAP y matriz de autorización/secretos aprobada. Implementación `38d06a9`; evidencia en `agent-runs/C04.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -77,3 +78,13 @@ Los guardados individuales usan `save_deck`; la importación remota multi-mazo e
 Testing (`/root/c03_testing`) emitió FAIL en el primer ciclo por dos defectos altos: importación multi-mazo parcialmente confirmada y caída insegura a modo local ante un fallo de `/api/auth/status`. Develop añadió la RPC batch con rollback y el estado Auth bloqueado; Testing repitió la revisión y emitió **PASS**. Resultado final: lint, typecheck y build PASS; 85/85 unitarios; 16/16 E2E con Supabase/Mailpit local; 13/13 E2E sin variables y 3 omisiones Supabase esperadas; `db reset` y 35/35 pgTAP; `git diff --check` PASS.
 
 Limitaciones: Supabase exclusivamente local, Windows/Edge headless, usuarios y perfiles sintéticos. La importación de una colección es transaccional, pero no existe sincronización automática ni transferencia local-remota. Legalidad competitiva, C04, C05, proyectos remotos y publicación quedan fuera de alcance. Implementación `c04287b`; evidencia `agent-runs/C03.md`. C03 queda cerrada y el trabajo se detiene aquí.
+
+## C04 — Seguridad, autorización y aislamiento
+
+Testing (`/root/c04_testing`) inició la tarea revisando las evidencias C01–C03 y ejecutando la matriz A/B/anónimo. RLS, las RPC, los privilegios y el aislamiento directo ya funcionaban, pero una escritura autenticada aceptaba un origen ajeno; también faltaban límites defensivos suficientes, una regresión de petición pendiente durante A→B y opciones de cookie explícitas.
+
+Develop (`/root/c04_develop` y `/root/c04_develop_cache`) corrigió solo esos riesgos: protección same-origin y `application/json` para escrituras, cuerpo máximo de 25 MiB, límites compartidos de colección/entradas/textos, restricciones SQL, peticiones abortables ligadas al usuario esperado, cookies `HttpOnly`/`SameSite=Lax`/`Secure` según origen y respuestas privadas no almacenables. Se conservaron `SECURITY INVOKER`, `search_path = ''`, privilegios mínimos, rollback y ausencia de `service_role`.
+
+Testing final (`/root/c04_testing_final`) emitió **PASS**: lint, typecheck y build; 86/86 unitarios; 17/17 E2E de producción con Supabase/Mailpit local; `db reset` y 44/44 pgTAP; `git diff --check`; secretos ausentes del historial y bundle. Confirmó CRUD propio, bloqueo cruzado A/B y anónimo, IDs/propietarios manipulados, entradas ajenas, rollback de importación, sesiones ausentes/manipuladas, URL/API ajenas, carrera de cuenta, caché, origen, payloads, errores, privilegios y funciones. Next conserva sus discriminantes `Vary` RSC en la página protegida; `private, no-store` impide almacenar o reutilizar esa respuesta.
+
+Limitaciones: Windows/Edge headless, usuarios y datos sintéticos, Supabase exclusivamente local y sin despliegue. C04 queda cerrada con implementación `38d06a9`; C05, proyectos remotos y publicación permanecen fuera de alcance.

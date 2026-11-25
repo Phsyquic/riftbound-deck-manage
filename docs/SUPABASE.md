@@ -1,6 +1,6 @@
-# Supabase: esquema C01, autenticación C02 y mazos remotos C03
+# Supabase: esquema C01, autenticación C02, mazos remotos C03 y seguridad C04
 
-C01 creó el esquema y la RPC transaccional; C02 conectó Supabase Auth; C03 integra los mazos remotos sin sustituir ni migrar la colección local. Dexie continúa almacenando mazos cuando no hay sesión y siempre conserva el catálogo y las imágenes. Iniciar o cerrar sesión no vincula, sube, elimina ni sobrescribe la colección local.
+C01 creó el esquema y la RPC transaccional; C02 conectó Supabase Auth; C03 integra los mazos remotos; C04 verifica y refuerza su seguridad sin sustituir ni migrar la colección local. Dexie continúa almacenando mazos cuando no hay sesión y siempre conserva el catálogo y las imágenes. Iniciar o cerrar sesión no vincula, sube, elimina ni sobrescribe la colección local.
 
 ## Autenticación C02
 
@@ -92,6 +92,21 @@ Las secciones permitidas reflejan `SECTIONS`; las cantidades mantienen el interv
 RLS está habilitado desde la primera migración. `anon` y `public` no reciben permisos; `authenticated` solo recibe CRUD y cada política compara `owner_id` con `auth.uid()`. Las políticas de actualización aplican `USING` y `WITH CHECK`, por lo que un usuario no puede adoptar un mazo ajeno ni cambiar el propietario del suyo. La FK a `auth.users` elimina los mazos al eliminar definitivamente al usuario. La clave de servicio de Supabase omite RLS por diseño y nunca debe estar en el navegador.
 
 Para un guardado completo, C03 invoca `public.save_deck` una vez con los campos del mazo y el array JSON `entries`. La función deriva el propietario de la sesión (no acepta `owner_id`), hace upsert del mazo y reemplaza sus entradas dentro de la misma transacción PostgreSQL. Cualquier error revierte todos esos cambios. Las eliminaciones borran `decks`; `ON DELETE CASCADE` elimina sus entradas. C03 no sustituye Dexie ni implementa sincronización bidireccional.
+
+### Refuerzo C04
+
+Las escrituras `POST /api/decks`, `POST /api/decks/import` y `DELETE /api/decks/[id]` exigen una sesión verificada y origen coincidente. Los POST aceptan exclusivamente JSON y todos los cuerpos se leen con un máximo de 25 MiB antes de analizarlos. La validación compartida limita una importación a 1.000 mazos, cada mazo a 500 entradas y aplica cotas UTF-8 a IDs y textos. La migración `20261125000300_c04_security_limits.sql` replica las cotas persistentes esenciales mediante restricciones y validaciones RPC, por lo que el acceso directo autenticado tampoco las elude.
+
+El repositorio remoto queda ligado al `userId` verificado que lo creó. Al cambiar de cuenta se abortan las peticiones pendientes, se descarta el estado anterior y el servidor rechaza identidades distintas. Las cookies SSR usan `HttpOnly`, `SameSite=Lax`, `Path=/` y `Secure` en HTTPS; la renovación, PKCE y recuperación continúan operativas. Las API privadas responden `private, no-store`, `Pragma: no-cache`, `Expires: 0` y `Vary: Cookie`. La página protegida también es `private, no-store`; Next administra sus valores `Vary` de RSC.
+
+`save_deck` e `import_decks` siguen siendo `SECURITY INVOKER`, fijan `search_path = ''`, obtienen la propiedad de `auth.uid()` y solo conceden ejecución a `authenticated`. RLS protege SELECT/INSERT/UPDATE/DELETE en ambas tablas; `anon` no recibe acceso y ninguna operación ordinaria usa `service_role`.
+
+### Validación local de C04
+
+1. Ejecuta `npx supabase db reset` y `npx supabase test db`; C04 espera 44 pruebas pgTAP, incluida la matriz A/B/anónimo, privilegios, `search_path`, límites y rollback.
+2. Ejecuta `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`; el cierre aprobado obtuvo 86/86 unitarios.
+3. Con Supabase y Mailpit locales configurados, ejecuta `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e`; el cierre obtuvo 17/17 y cubre origen ajeno, payloads, sesiones, cambio A→B, caché y aislamiento.
+4. Comprueba que `.env.local` continúa ignorado y que el bundle público y el historial no contienen claves secretas ni `service_role`. No imprimas valores de credenciales durante esta revisión.
 
 ## Aplicación local reproducible
 
