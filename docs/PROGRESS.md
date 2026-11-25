@@ -133,3 +133,10 @@ Se preparan avisos legales y OCR, acceso acotado al catálogo mediante servidor
 Next.js, saneamiento del historial y trazabilidad old→new. Testing independiente
 debe auditar el resultado y ejecutar todas las baterías. D03 no se declara
 completada aunque las correcciones locales obtengan PASS.
+
+Testing detectó en el ciclo 3 tres snapshots históricos corruptos por dos
+reescrituras concurrentes que compartieron índice temporal. Develop preservó
+el estado D03 en un bundle privado verificado y reconstruyó los 28 commits
+desde el espejo original con índices exclusivos; la auditoría previa al cambio
+de `main` aceptó 33/33 árboles y metadatos. La revalidación independiente sigue
+pendiente y el bloqueo legal permanece.
