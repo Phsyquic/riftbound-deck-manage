@@ -16,7 +16,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C04 | Verificación y refuerzo de seguridad, autorización y aislamiento de usuarios | Completada y aprobada; Testing PASS, implementación `38d06a9` |
 | C05 | Vinculación, transferencia y migración de datos | Completada y aprobada; Testing PASS, implementación `8d8e542` |
 | D01 | E2E contra build de producción y automatización CI | Completada y aprobada; Testing PASS, implementación `0b644e5`, corrección `b6d2a4d` |
-| D02–D03 | Documentación de entrega y publicación | No autorizadas |
+| D02 | README, arquitectura, demo y evidencia de agentes | Completada y aprobada; Testing PASS, implementación `a189441` |
+| D03 | Publicación y verificación remota | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
 
@@ -94,4 +95,12 @@ Playwright usa Chromium administrado y ejecuta siempre el artefacto previo de `n
 
 Testing detectó en el primer ciclo que `supabase start` imprimía credenciales efímeras locales en el log. Develop encapsuló `start`, `status` y `stop` con temporales eliminados siempre, salida sensible suprimida y fallos propagados; Testing verificó la corrección y emitió **PASS** final. Implementación: `0b644e5`; corrección: `b6d2a4d`; evidencia: `agent-runs/D01.md`.
 
-La validación independiente se ejecutó localmente en Windows con Chromium administrado. El workflow Linux fue inspeccionado y sus comandos reproducidos, pero GitHub Actions remoto no se ejecutó porque el repositorio no se publicó; no se declara CI remoto verde. Esa comprobación queda pendiente para D03. D02/D03 y las fases posteriores permanecen sin autorización.
+La validación independiente se ejecutó localmente en Windows con Chromium administrado. El workflow Linux fue inspeccionado y sus comandos reproducidos, pero GitHub Actions remoto no se ejecutó porque el repositorio no se publicó; no se declara CI remoto verde. Esa comprobación queda pendiente para D03.
+
+## Cierre de D02
+
+El README orientado al evaluador, la arquitectura, la demo local reproducible, la evidencia real de agentes y el checklist de Speed Paradigm se actualizaron sin modificar funcionalidad, dependencias, datos ni infraestructura. La documentación diferencia resultados locales verificados de publicación, CI remoto, cuenta demo y despliegue pendientes.
+
+Testing siguió el README desde una copia aislada y emitió **PASS**: `npm ci`, lint, typecheck, build, 90/90 unitarios, cuatro migraciones y seed, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 E2E locales con cinco omisiones esperadas. También contrastó arquitectura, demo, enlaces, hashes, evidencia A02/C04/C05/D01 y ausencia de secretos o datos personales. Implementación: `a189441`; evidencia: `agent-runs/D02.md`.
+
+D02 queda completada y aprobada. D03 y las fases posteriores permanecen sin autorización: no se publicó GitHub, no se ejecutó Actions remoto, no se crearon proyectos o cuentas remotos y no se desplegó en Vercel.

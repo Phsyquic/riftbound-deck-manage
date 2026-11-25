@@ -24,8 +24,8 @@ Status: **verified** means an approved record contains independent evidence; **l
 | Remote CI green for delivered commit | D03 | No Actions run |
 | Regression/E2E suites approved | Verified at D01 | 90 unit, 49 pgTAP, 18 auth E2E, 13 local + 5 skips |
 | Import/export and local collection preservation | Verified | [C05](agent-runs/C05.md) and E2E |
-| Professional README/architecture/demo | D02 implementation; independent review pending | [README](../README.md), [architecture](ARCHITECTURE.md), [demo](DEMO.md) |
-| Real agent-flow documentation | D02 implementation; independent review pending | [Agent evidence](AGENT_EVIDENCE.md) |
+| Professional README/architecture/demo | Verified | [README](../README.md), [architecture](ARCHITECTURE.md), [demo](DEMO.md), [D02](agent-runs/D02.md) |
+| Real agent-flow documentation | Verified | [Agent evidence](AGENT_EVIDENCE.md), [D02](agent-runs/D02.md) |
 | Free deployment and definitive URL | D03 | No deployment/URL |
 | Incognito production access | D03 | Requires deployment |
 | Production login/remote CRUD | D03 | Locally verified only |
@@ -36,7 +36,6 @@ Status: **verified** means an approved record contains independent evidence; **l
 
 ## Executed, inspected, pending
 
-- **Executed before D02 and reused as approved evidence:** D01 isolated installation, checks, 90 unit, 49 pgTAP, 18 authenticated E2E, 13 local E2E and five justified skips.
-- **Inspected/updated during D02:** commands, routes/services/configuration, architecture boundaries, demo steps, agent configs/records, references and this mapping.
-- **Pending D02 independent Testing:** follow README from an isolated copy, execute commands/demo, verify architecture, links and absence of secrets/PII, then issue PASS/FAIL/BLOCKED.
+- **Executed independently in D02:** isolated `npm ci`, lint, typecheck, 90 unit tests, two production builds, 49 pgTAP, 18 authenticated E2E, 13 local E2E and five justified skips.
+- **Inspected and approved during D02:** commands, routes/services/configuration, architecture boundaries, demo steps, agent configs/records, references, links, hashes and absence of secrets/PII.
 - **Pending D03:** GitHub publication, remote Actions, Supabase/Vercel, private demo credentials, public/incognito smoke tests and deployed-resource verification.
