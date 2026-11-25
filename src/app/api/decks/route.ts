@@ -5,6 +5,8 @@ import {
   deckErrorResponse,
   getAuthorizedDeckClient,
   privateDeckHeaders,
+  readDeckJson,
+  validateDeckMutationRequest,
 } from "../../../lib/decks/server";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +21,7 @@ const deckSelection = `
 `;
 
 export async function GET(request: Request) {
-  const supabase = await getAuthorizedDeckClient();
+  const supabase = await getAuthorizedDeckClient(request);
   if (!supabase) return deckErrorResponse(401, "La sesión ha caducado. Inicia sesión de nuevo.");
 
   const { data, error } = await supabase.from("decks").select(deckSelection);
@@ -39,12 +41,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const supabase = await getAuthorizedDeckClient();
+  const invalidRequest = validateDeckMutationRequest(request);
+  if (invalidRequest) return invalidRequest;
+  const supabase = await getAuthorizedDeckClient(request);
   if (!supabase) return deckErrorResponse(401, "La sesión ha caducado. Inicia sesión de nuevo.");
 
   let deck;
   try {
-    const payload: unknown = await request.json();
+    const payload = await readDeckJson(request);
     if (!isRecord(payload)) throw new Error("invalid body");
     deck = parseDeck(payload.deck);
   } catch {

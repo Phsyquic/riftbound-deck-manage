@@ -3,7 +3,9 @@ import {
   deckErrorResponse,
   getAuthorizedDeckClient,
   privateDeckHeaders,
+  validateDeckMutationRequest,
 } from "../../../../lib/decks/server";
+import { DECK_LIMITS, isUtf8Within } from "../../../../services/deck-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +15,15 @@ const deckSelection = `
 `;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await getAuthorizedDeckClient();
+  const supabase = await getAuthorizedDeckClient(request);
   if (!supabase) return deckErrorResponse(401, "La sesión ha caducado. Inicia sesión de nuevo.");
   const { id } = await params;
+  if (!id || !isUtf8Within(id, DECK_LIMITS.idBytes)) {
+    return deckErrorResponse(404, "Mazo no encontrado.");
+  }
   const { data, error } = await supabase
     .from("decks")
     .select(deckSelection)
@@ -34,12 +39,17 @@ export async function GET(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await getAuthorizedDeckClient();
+  const invalidRequest = validateDeckMutationRequest(request);
+  if (invalidRequest) return invalidRequest;
+  const supabase = await getAuthorizedDeckClient(request);
   if (!supabase) return deckErrorResponse(401, "La sesión ha caducado. Inicia sesión de nuevo.");
   const { id } = await params;
+  if (!id || !isUtf8Within(id, DECK_LIMITS.idBytes)) {
+    return deckErrorResponse(404, "Mazo no encontrado.");
+  }
   const { error } = await supabase.from("decks").delete().eq("id", id);
   if (error) {
     const denied = error.code === "42501";

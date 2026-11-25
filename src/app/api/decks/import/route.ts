@@ -1,9 +1,12 @@
 import { deckToRemoteRpc } from "../../../../services/remote-deck-mapper";
 import { parseDeck } from "../../../../services/deck-validation";
+import { DECK_LIMITS } from "../../../../services/deck-limits";
 import {
   deckErrorResponse,
   getAuthorizedDeckClient,
   privateDeckHeaders,
+  readDeckJson,
+  validateDeckMutationRequest,
 } from "../../../../lib/decks/server";
 
 export const dynamic = "force-dynamic";
@@ -13,13 +16,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function POST(request: Request) {
-  const supabase = await getAuthorizedDeckClient();
+  const invalidRequest = validateDeckMutationRequest(request);
+  if (invalidRequest) return invalidRequest;
+  const supabase = await getAuthorizedDeckClient(request);
   if (!supabase) return deckErrorResponse(401, "La sesión ha caducado. Inicia sesión de nuevo.");
 
   let decks;
   try {
-    const payload: unknown = await request.json();
-    if (!isRecord(payload) || !Array.isArray(payload.decks) || payload.decks.length > 10_000) {
+    const payload = await readDeckJson(request);
+    if (!isRecord(payload) || !Array.isArray(payload.decks) || payload.decks.length > DECK_LIMITS.importDecks) {
       throw new Error("invalid body");
     }
     decks = payload.decks.map(parseDeck);

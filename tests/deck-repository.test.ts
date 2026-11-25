@@ -131,7 +131,7 @@ describe("contrato común de repositorio de mazos", () => {
 
   it("cumple el mismo contrato mediante la API remota", async () => {
     installRemoteApi();
-    await verifyContract(createRemoteDeckRepository());
+    await verifyContract(createRemoteDeckRepository("user-a"));
   });
 
   it("comparte búsqueda y orden sin mezclar reglas de persistencia", () => {
@@ -188,7 +188,7 @@ describe("límites remoto y estructural", () => {
     vi.stubGlobal("fetch", fetchMock);
     const invalid = makeDeck("invalid");
     invalid.entries[1].id = invalid.entries[0].id;
-    await expect(createRemoteDeckRepository().save(invalid)).rejects.toThrow(
+    await expect(createRemoteDeckRepository("user-a").save(invalid)).rejects.toThrow(
       "entrada de carta inválida",
     );
     expect(fetchMock).not.toHaveBeenCalled();
@@ -196,7 +196,7 @@ describe("límites remoto y estructural", () => {
 
   it("traduce fallos de red y autorización sin presentar éxito", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-    await expect(createRemoteDeckRepository().list()).rejects.toMatchObject({
+    await expect(createRemoteDeckRepository("user-a").list()).rejects.toMatchObject({
       code: "network",
     });
     vi.stubGlobal(
@@ -208,14 +208,14 @@ describe("límites remoto y estructural", () => {
         ),
       ),
     );
-    await expect(createRemoteDeckRepository().list()).rejects.toMatchObject({
+    await expect(createRemoteDeckRepository("user-a").list()).rejects.toMatchObject({
       code: "unauthorized",
     });
   });
 
   it("deduplica pulsaciones remotas concurrentes sobre la misma operación", async () => {
     const decks = installRemoteApi();
-    const repository = createRemoteDeckRepository();
+    const repository = createRemoteDeckRepository("user-a");
     const source = makeDeck("source");
     await repository.save(source);
     const [left, right] = await Promise.all([
@@ -237,7 +237,7 @@ describe("límites remoto y estructural", () => {
         ),
       );
     vi.stubGlobal("fetch", fetchMock);
-    const repository = createRemoteDeckRepository();
+    const repository = createRemoteDeckRepository("user-a");
     await expect(
       repository.importDecks([makeDeck("batch-one"), makeDeck("batch-two")]),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -251,5 +251,24 @@ describe("límites remoto y estructural", () => {
     expect(fetchMock.mock.calls.some(([path]) => path === "/api/decks")).toBe(
       true,
     );
+  });
+
+  it("vincula cada request a la identidad esperada y permite abortar al cambiar de cuenta", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(
+      (_path: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const pending = createRemoteDeckRepository("account-a", controller.signal).list();
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).toMatchObject({
+      "X-Riftbound-User": "account-a",
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ code: "network" });
   });
 });

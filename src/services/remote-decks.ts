@@ -27,13 +27,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-async function remoteRequest(path: string, init?: RequestInit): Promise<unknown> {
+async function remoteRequest(
+  path: string,
+  expectedUserId: string,
+  signal: AbortSignal | undefined,
+  init?: RequestInit,
+): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(path, {
       ...init,
       cache: "no-store",
+      signal,
       headers: {
+        "X-Riftbound-User": expectedUserId,
         ...(init?.body === undefined ? {} : { "Content-Type": "application/json" }),
         ...init?.headers,
       },
@@ -71,16 +78,17 @@ function parseDeckPayload(payload: unknown): Deck {
   return parseDeck(payload.deck);
 }
 
-async function writeDeck(deck: Deck): Promise<Deck> {
+async function writeDeck(deck: Deck, expectedUserId: string, signal?: AbortSignal): Promise<Deck> {
   return parseDeckPayload(
-    await remoteRequest("/api/decks", {
+    await remoteRequest("/api/decks", expectedUserId, signal, {
       method: "POST",
       body: JSON.stringify({ deck: parseDeck(deck) }),
     }),
   );
 }
 
-export function createRemoteDeckRepository(): DeckRepository {
+export function createRemoteDeckRepository(expectedUserId: string, signal?: AbortSignal): DeckRepository {
+  if (!expectedUserId) throw new Error("Remote repositories require a verified user identity.");
   const inFlight = new Map<string, Promise<unknown>>();
   function once<T>(key: string, operation: () => Promise<T>): Promise<T> {
     const current = inFlight.get(key);
@@ -97,7 +105,7 @@ export function createRemoteDeckRepository(): DeckRepository {
       if (options.query) parameters.set("query", options.query);
       if (options.sort) parameters.set("sort", options.sort);
       const suffix = parameters.size ? `?${parameters}` : "";
-      const payload = await remoteRequest(`/api/decks${suffix}`);
+      const payload = await remoteRequest(`/api/decks${suffix}`, expectedUserId, signal);
       if (!isRecord(payload) || !Array.isArray(payload.decks)) {
         throw new RemoteDeckError("La respuesta remota no es válida.", "remote");
       }
@@ -105,7 +113,7 @@ export function createRemoteDeckRepository(): DeckRepository {
     },
     async get(id) {
       try {
-        const payload = await remoteRequest(`/api/decks/${encodeURIComponent(id)}`);
+        const payload = await remoteRequest(`/api/decks/${encodeURIComponent(id)}`, expectedUserId, signal);
         return parseDeckPayload(payload);
       } catch (error) {
         if (
@@ -119,17 +127,17 @@ export function createRemoteDeckRepository(): DeckRepository {
       }
     },
     async save(deck) {
-      return once(`save:${deck.id}`, () => writeDeck(prepareDeckForSave(deck)));
+      return once(`save:${deck.id}`, () => writeDeck(prepareDeckForSave(deck), expectedUserId, signal));
     },
     remove(id) {
       return once(`remove:${id}`, async () => {
-        await remoteRequest(`/api/decks/${encodeURIComponent(id)}`, {
+        await remoteRequest(`/api/decks/${encodeURIComponent(id)}`, expectedUserId, signal, {
           method: "DELETE",
         });
       });
     },
     async duplicate(deck) {
-      return once(`duplicate:${deck.id}`, () => writeDeck(duplicateDeck(parseDeck(deck))));
+      return once(`duplicate:${deck.id}`, () => writeDeck(duplicateDeck(parseDeck(deck)), expectedUserId, signal));
     },
     async importDecks(decks) {
       const validated = decks.map(parseDeck);
@@ -143,7 +151,7 @@ export function createRemoteDeckRepository(): DeckRepository {
         currentIds.add(id);
         return { ...deck, id, name: `${deck.name} (importado)` };
       });
-      await remoteRequest("/api/decks/import", {
+      await remoteRequest("/api/decks/import", expectedUserId, signal, {
         method: "POST",
         body: JSON.stringify({ decks: pending }),
       });

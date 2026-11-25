@@ -150,6 +150,12 @@ test.describe("persistencia remota de mazos con Supabase local", () => {
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
     const backupBuffer = Buffer.concat(chunks);
     const backup = JSON.parse(backupBuffer.toString("utf8")) as Backup;
+    const identityResponse = await page.context().request.get("/api/auth/status");
+    const identity = (await identityResponse.json()) as { userId: string };
+    const apiHeaders = {
+      Origin: "http://localhost:5173",
+      "X-Riftbound-User": identity.userId,
+    };
     expect(backup.decks).toHaveLength(1);
     expect(backup.decks[0]).toMatchObject({
       name: "C03 remoto",
@@ -167,6 +173,7 @@ test.describe("persistencia remota de mazos con Supabase local", () => {
     ]);
     const apiDeck = await page.context().request.get(
       `/api/decks/${encodeURIComponent(backup.decks[0].id)}`,
+      { headers: apiHeaders },
     );
     expect(apiDeck.ok()).toBe(true);
     expect((await apiDeck.json()) as { deck: unknown }).toMatchObject({
@@ -176,6 +183,7 @@ test.describe("persistencia remota de mazos con Supabase local", () => {
     const rejectedFirstId = `batch-first-${suffix}`;
     const rejectedSecondId = `batch-invalid-${suffix}`;
     const rejectedBatch = await page.context().request.post("/api/decks/import", {
+      headers: apiHeaders,
       data: {
         decks: [
           { ...backup.decks[0], id: rejectedFirstId, name: "No parcial one" },
@@ -194,6 +202,7 @@ test.describe("persistencia remota de mazos con Supabase local", () => {
     expect(
       (await page.context().request.get(
         `/api/decks/${encodeURIComponent(rejectedFirstId)}`,
+        { headers: apiHeaders },
       )).status(),
     ).toBe(404);
 
@@ -244,6 +253,24 @@ test.describe("persistencia remota de mazos con Supabase local", () => {
     await page.goto("/biblioteca");
     await expect(page.getByText("C03 remoto (copia)")).toHaveCount(0);
     await expect(page.getByText("Local preservado")).toHaveCount(0);
+    const switchedIdentity = (await (
+      await page.context().request.get("/api/auth/status")
+    ).json()) as { userId: string };
+    expect(switchedIdentity.userId).not.toBe(identity.userId);
+    const staleWrite = await page.context().request.post("/api/decks", {
+      headers: {
+        Origin: "http://localhost:5173",
+        "X-Riftbound-User": identity.userId,
+      },
+      data: { deck: { ...backup.decks[0], id: `stale-account-${suffix}` } },
+    });
+    expect(staleWrite.status()).toBe(401);
+    const secondCollection = await page.context().request.get("/api/decks", {
+      headers: { "X-Riftbound-User": switchedIdentity.userId },
+    });
+    expect((await secondCollection.json()) as { decks: unknown[] }).toMatchObject({
+      decks: [],
+    });
     await logout(page);
 
     const secondContext = await browser.newContext({ baseURL: "http://localhost:5173" });
@@ -262,5 +289,74 @@ test.describe("persistencia remota de mazos con Supabase local", () => {
     const response = await request.get("/api/decks");
     expect(response.status()).toBe(401);
     expect(response.headers()["cache-control"]).toContain("no-store");
+  });
+
+  test("protege escrituras con origen y tipo de contenido estrictos", async ({
+    page,
+    request,
+  }) => {
+    const statusResponse = await request.get("/api/auth/status");
+    const status = (await statusResponse.json()) as { configured: boolean };
+    test.skip(!status.configured, "requiere Supabase local y variables publicas");
+
+    const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    await register(page, request, `c04-csrf-${suffix}@example.com`, "Synthetic-C04-Password-1!");
+    const identity = (await (await page.context().request.get("/api/auth/status")).json()) as {
+      userId: string;
+    };
+    const crossSite = await page.context().request.post("/api/decks", {
+      headers: {
+        Origin: "https://attacker.invalid",
+        "Content-Type": "text/plain",
+        "X-Riftbound-User": identity.userId,
+      },
+      data: "{}",
+    });
+    expect(crossSite.status()).toBe(403);
+    const crossSiteImport = await page.context().request.post("/api/decks/import", {
+      headers: {
+        Origin: "https://attacker.invalid",
+        "X-Riftbound-User": identity.userId,
+      },
+      data: { decks: [] },
+    });
+    expect(crossSiteImport.status()).toBe(403);
+    const crossSiteDelete = await page.context().request.delete("/api/decks/forged", {
+      headers: {
+        Origin: "https://attacker.invalid",
+        "X-Riftbound-User": identity.userId,
+      },
+    });
+    expect(crossSiteDelete.status()).toBe(403);
+
+    const wrongType = await page.context().request.post("/api/decks", {
+      headers: {
+        Origin: "http://localhost:5173",
+        "Content-Type": "text/plain",
+        "X-Riftbound-User": identity.userId,
+      },
+      data: "{}",
+    });
+    expect(wrongType.status()).toBe(415);
+
+    const oversized = await page.context().request.post("/api/decks", {
+      headers: {
+        Origin: "http://localhost:5173",
+        "X-Riftbound-User": identity.userId,
+      },
+      data: {
+        deck: {
+          id: `oversized-${suffix}`,
+          name: "Oversized",
+          legend: "",
+          notes: "",
+          sourceText: "x".repeat(1024 * 1024 + 1),
+          createdAt: "2026-11-25T00:00:00.000Z",
+          updatedAt: "2026-11-25T00:00:00.000Z",
+          entries: [],
+        },
+      },
+    });
+    expect(oversized.status()).toBe(422);
   });
 });

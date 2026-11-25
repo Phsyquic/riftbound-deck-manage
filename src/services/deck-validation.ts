@@ -4,6 +4,7 @@ import {
   type DeckEntry,
   type Section,
 } from "../models/types";
+import { DECK_LIMITS, isUtf8Within } from "./deck-limits";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -18,6 +19,7 @@ function parseEntry(value: unknown, ids: Set<string>): DeckEntry {
     !isRecord(value) ||
     typeof value.id !== "string" ||
     value.id.length === 0 ||
+    !isUtf8Within(value.id, DECK_LIMITS.idBytes) ||
     ids.has(value.id) ||
     !SECTIONS.includes(value.section as Section) ||
     !Number.isInteger(value.quantity) ||
@@ -25,8 +27,12 @@ function parseEntry(value: unknown, ids: Set<string>): DeckEntry {
     Number(value.quantity) > 999 ||
     typeof value.name !== "string" ||
     value.name.trim().length === 0 ||
+    !isUtf8Within(value.name, DECK_LIMITS.nameBytes) ||
     typeof value.original !== "string" ||
-    (value.cardId !== undefined && typeof value.cardId !== "string")
+    !isUtf8Within(value.original, DECK_LIMITS.entryOriginalBytes) ||
+    (value.cardId !== undefined &&
+      (typeof value.cardId !== "string" ||
+        !isUtf8Within(value.cardId, DECK_LIMITS.cardIdBytes)))
   ) {
     throw new Error("El mazo contiene una entrada de carta inválida.");
   }
@@ -47,15 +53,20 @@ export function parseDeck(value: unknown): Deck {
     !isRecord(value) ||
     typeof value.id !== "string" ||
     value.id.length === 0 ||
+    !isUtf8Within(value.id, DECK_LIMITS.idBytes) ||
     typeof value.name !== "string" ||
     value.name.trim().length === 0 ||
+    !isUtf8Within(value.name, DECK_LIMITS.nameBytes) ||
     typeof value.legend !== "string" ||
+    !isUtf8Within(value.legend, DECK_LIMITS.legendBytes) ||
     typeof value.notes !== "string" ||
+    !isUtf8Within(value.notes, DECK_LIMITS.notesBytes) ||
     typeof value.sourceText !== "string" ||
+    !isUtf8Within(value.sourceText, DECK_LIMITS.sourceTextBytes) ||
     !isDate(value.createdAt) ||
     !isDate(value.updatedAt) ||
     !Array.isArray(value.entries) ||
-    value.entries.length > 5_000
+    value.entries.length > DECK_LIMITS.entriesPerDeck
   ) {
     throw new Error("El mazo no tiene una estructura válida.");
   }

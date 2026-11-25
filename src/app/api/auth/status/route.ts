@@ -17,6 +17,8 @@ export async function GET() {
       headers: {
         "Cache-Control": "private, no-store",
         Pragma: "no-cache",
+        Expires: "0",
+        Vary: "Cookie",
       },
     },
   );

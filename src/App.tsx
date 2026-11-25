@@ -136,7 +136,6 @@ export default function App() {
   >();
   const remoteLoadVersion = useRef(0);
   const authStatusVersion = useRef(0);
-  const remoteRepository = useMemo(() => createRemoteDeckRepository(), []);
   const cards = useLiveQuery(() => db.cards.toArray(), []);
   const localDecks = useLiveQuery(
     () =>
@@ -147,6 +146,15 @@ export default function App() {
   );
   const meta = useLiveQuery(() => db.meta.get("catalog"));
   const remoteUserId = authStatus?.authenticated ? authStatus.userId : null;
+  const remoteScope = useMemo(() => {
+    if (!remoteUserId) return null;
+    const controller = new AbortController();
+    return {
+      controller,
+      repository: createRemoteDeckRepository(remoteUserId, controller.signal),
+    };
+  }, [remoteUserId]);
+  const remoteRepository = remoteScope?.repository;
   const repository: DeckRepository | undefined =
     authStatus === null
       ? undefined
@@ -173,6 +181,9 @@ export default function App() {
   const currentPath = useRef(pathname);
   const hasUnsavedChanges =
     view === "import" || view === "create" || view === "editor";
+  useEffect(() => {
+    return () => remoteScope?.controller.abort();
+  }, [remoteScope]);
   useEffect(() => {
     void db
       .open()
@@ -220,6 +231,7 @@ export default function App() {
       setRemoteCollection(undefined);
       setCollectionError("");
       try {
+        if (!remoteRepository) return;
         const nextDecks = await remoteRepository.list({ sort: "recent" });
         if (remoteLoadVersion.current === version) {
           setRemoteCollection({ userId, decks: nextDecks });

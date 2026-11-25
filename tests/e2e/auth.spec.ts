@@ -67,8 +67,30 @@ test.describe("Supabase Auth local", () => {
 
     await page.goto(await authLink(request, email, "type=email"));
     await expect(page).toHaveURL(/\/cuenta/);
-    await page.goto("/cuenta/seguridad");
+    const protectedResponse = await page.goto("/cuenta/seguridad");
+    const protectedHeaders = protectedResponse?.headers();
+    expect(protectedHeaders?.["cache-control"]).toContain("no-store");
+    const protectedVary =
+      protectedHeaders?.["vary"]
+        ?.split(",")
+        .map((value) => value.trim().toLowerCase()) ?? [];
+    expect(protectedVary).toEqual(
+      expect.arrayContaining([
+        "rsc",
+        "next-router-state-tree",
+        "next-router-prefetch",
+        "next-router-segment-prefetch",
+        "accept-encoding",
+      ]),
+    );
     await expect(page.getByText("Identidad verificada en servidor")).toBeVisible();
+    const authCookies = (await page.context().cookies()).filter((cookie) =>
+      cookie.name.startsWith("sb-"),
+    );
+    expect(authCookies.length).toBeGreaterThan(0);
+    expect(authCookies.every((cookie) => cookie.httpOnly)).toBe(true);
+    expect(authCookies.every((cookie) => cookie.sameSite === "Lax")).toBe(true);
+    expect(authCookies.every((cookie) => !cookie.secure)).toBe(true);
     await page.reload();
     await expect(page.getByText(email)).toBeVisible();
 

@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabasePublicConfig } from "./config";
+import { authCookieOptions, secureAuthCookie } from "./cookies";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -10,6 +11,7 @@ export async function updateSession(request: NextRequest) {
   if (!config) return response;
 
   const supabase = createServerClient(config.url, config.publishableKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet: CookieToSet[], headers?: Record<string, string>) {
@@ -18,7 +20,7 @@ export async function updateSession(request: NextRequest) {
         );
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
+          response.cookies.set(name, value, secureAuthCookie(options)),
         );
         Object.entries(headers ?? {}).forEach(([name, value]) =>
           response.headers.set(name, value),

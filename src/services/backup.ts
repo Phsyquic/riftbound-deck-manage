@@ -7,6 +7,7 @@ import {
 import type { DeckRepository } from "./deck-repository";
 import { parseDeck } from "./deck-validation";
 import { localDeckRepository } from "./decks";
+import { DECK_LIMITS } from "./deck-limits";
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -26,7 +27,7 @@ export function parseBackup(text: string): Backup {
     data.version !== 1 ||
     !validDate(data.exportedAt) ||
     !Array.isArray(data.decks) ||
-    data.decks.length > 10_000
+    data.decks.length > DECK_LIMITS.importDecks
   )
     throw new Error(
       "Copia incompatible: se requiere el formato Riftbound Deck Manager, versión 1.",
