@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fase A, B01 y B02 completadas y aprobadas. La autorización más reciente cubrió exclusivamente B02: navegación mediante rutas de Next.js App Router, conservando funcionalidades y datos. Sin Supabase, autenticación, rediseño ni publicación; B03 y fases posteriores no están autorizadas.
+Fases A y B completadas y aprobadas. La autorización más reciente cubrió exclusivamente B03: adaptación definitiva de OCR, IndexedDB y APIs del navegador a Next.js. Sin Supabase, autenticación, rediseño ni publicación; Fase C y posteriores no están autorizadas.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Fase A, B01 y B02 completadas y aprobadas. La autorización más reciente cubri�
 | A03 | Completada y aprobada | Testing PASS tras dos ciclos; lint, typecheck, 71 tests y build verdes. Implementación `0d4eb58`; evidencia en `agent-runs/A03.md`. |
 | B01 | Completada y aprobada | Testing independiente PASS: instalación limpia, lint, typecheck, 71 tests, build y 8 E2E de producción. Implementación `adf6ef4`; evidencia en `agent-runs/B01.md`. |
 | B02 | Completada y aprobada | Testing independiente PASS tras dos ciclos: lint, typecheck, 71 tests, build y 13 E2E de producción. Implementación `6a9ad63`; evidencia en `agent-runs/B02.md`. |
+| B03 | Completada y aprobada | Testing independiente PASS: lint, typecheck, 71 tests, build y 13 E2E de producción; OCR directo desde `/importar` y recursos locales verificados. Implementación `5158464`; evidencia en `agent-runs/B03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -38,4 +39,12 @@ Develop (`/root/b02_develop`) implementó las rutas y pruebas; Testing (`/root/b
 
 Se conservaron servicios, modelos, esquema Dexie, diseño y flujos de creación, edición, importación y persistencia. Los borradores de creación/importación usan almacenamiento temporal de sesión hasta guardarse. Limitaciones: Edge headless, datos sintéticos y revisión visual sin comparación pixel-perfect. Sin bloqueos pendientes.
 
-No repetir tareas aprobadas. B03 y fases posteriores permanecen pendientes de autorización. No se publica.
+No repetir tareas aprobadas. B03 fue autorizada posteriormente de forma exclusiva; las fases posteriores permanecen pendientes de autorización. No se publica.
+
+## Cierre de B03 y Fase B
+
+Develop (`/root/b03_develop`) identificó primero la cobertura heredada: B01 ya aislaba las APIs del navegador detrás del límite cliente, conservaba el esquema Dexie v1/v2 y preparaba los recursos locales de Tesseract; B02 ya verificaba acceso directo, recarga, rutas y fallos de IndexedDB. No se reimplementó ni modificó código funcional, configuración, dependencias, catálogo, caché o esquema.
+
+La única brecha era de evidencia. El E2E existente de OCR ahora comienza directamente en `/importar`, impide red externa, comprueba worker, idioma y WASM bajo `/ocr/` y ejecuta OCR real con `next start`. Testing (`/root/b03_testing`) devolvió PASS independiente: lint y typecheck PASS, 71/71 unitarios, build PASS y 13/13 E2E de producción. Confirmó además que worker e idioma coinciden por SHA-256 con sus fuentes y que los 18/18 artefactos core JS/WASM no presentan discrepancias.
+
+Fase B queda completada y cerrada sin defectos ni bloqueos. Límites: Windows/Edge headless, datos sintéticos y perfiles efímeros, catálogo remoto simulado y sin despliegue real en Vercel. La estructura `public/`, el `postinstall` y las rutas absolutas son razonablemente compatibles con un despliegue futuro, pero no lo certifican. No se accedió a datos personales. Fase C, Supabase y publicación permanecen sin autorización.

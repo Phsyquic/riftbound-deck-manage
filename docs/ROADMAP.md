@@ -9,7 +9,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | A03 | ESLint, typecheck ampliado y controles verdes mediante agentes configurados | Completada y aprobada; Testing PASS, implementación `0d4eb58` |
 | B01 | Migrar arranque, layout y CSS a Next.js App Router | Completada y aprobada; Testing PASS, 71 tests y 8 E2E de producción; implementación `adf6ef4` |
 | B02 | Introducir rutas funcionales de biblioteca, nuevo, importar, detalle y editar | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `6a9ad63` |
-| B03 | Adaptación completa del navegador/OCR, incluidas subrutas | No autorizada |
+| B03 | Adaptación completa del navegador/OCR, incluidas subrutas | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `5158464` |
 | C01–C05 | Supabase, acceso y migración de datos | No autorizada |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
@@ -37,4 +37,12 @@ B02 partió del layout y ruta raíz existentes. B03 tiene OCR y almacenamiento v
 
 La navegación usa Next.js App Router para `/biblioteca`, `/importar`, `/mazos/nuevo`, `/mazos/[id]`, `/mazos/[id]/editar` y `/datos`, conservando `/` como biblioteca. Los identificadores forman parte de las rutas dinámicas; acceso directo, recarga, Atrás/Adelante, mazos inexistentes, errores de IndexedDB y protección de cambios sin guardar quedaron verificados. Testing independiente aprobó lint, typecheck, 71 tests unitarios, build y 13 E2E de producción (8 existentes y 5 de navegación). Evidencia: `agent-runs/B02.md`.
 
-B03 y las fases posteriores permanecen sin autorización. No se integraron Supabase, autenticación ni funcionalidades nuevas; el trabajo se detiene tras B02.
+B03 fue autorizada posteriormente de forma exclusiva. Las fases posteriores permanecen sin autorización; no se integraron Supabase, autenticación ni funcionalidades nuevas.
+
+## Cierre de B03 y Fase B
+
+B01/B02 ya cubrían el aislamiento cliente para SSR, prerenderizado e hidratación, el acceso seguro a APIs del navegador, la persistencia y el esquema Dexie, el catálogo/caché y el OCR local bajo `next start`. B03 no reimplementó ese trabajo: añadió evidencia reproducible del OCR real desde acceso directo a `/importar` y de los recursos locales de Tesseract servidos desde `/ocr/`.
+
+Testing independiente aprobó lint, typecheck, 71/71 tests unitarios, build y 13/13 E2E de producción. También comprobó la integridad de worker, idioma y 18 artefactos core JS/WASM. No hubo cambios funcionales, de configuración, dependencias ni esquema. La estructura es razonablemente compatible con un futuro despliegue en Vercel, que no se ejecutó ni certificó. Evidencia: `agent-runs/B03.md`.
+
+Fase B completada y cerrada. Fase C y posteriores no están autorizadas; no iniciar Supabase ni publicación.
