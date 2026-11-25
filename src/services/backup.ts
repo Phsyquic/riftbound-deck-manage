@@ -4,7 +4,9 @@ import {
   type Backup,
   type Deck,
 } from "../models/types";
-import { db } from "./database";
+import type { DeckRepository } from "./deck-repository";
+import { parseDeck } from "./deck-validation";
+import { localDeckRepository } from "./decks";
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -30,75 +32,32 @@ export function parseBackup(text: string): Backup {
       "Copia incompatible: se requiere el formato Riftbound Deck Manager, versión 1.",
     );
   const ids = new Set<string>();
-  for (const deck of data.decks) {
-    if (
-      !isRecord(deck) ||
-      typeof deck.id !== "string" ||
-      !deck.id ||
-      ids.has(deck.id) ||
-      typeof deck.name !== "string" ||
-      !deck.name.trim() ||
-      typeof deck.notes !== "string" ||
-      typeof deck.legend !== "string" ||
-      typeof deck.sourceText !== "string" ||
-      !validDate(deck.createdAt) ||
-      !validDate(deck.updatedAt) ||
-      !Array.isArray(deck.entries) ||
-      deck.entries.length > 5000
-    )
+  for (const candidate of data.decks) {
+    const deck = parseDeck(candidate);
+    if (ids.has(deck.id))
       throw new Error(
         "La copia contiene un mazo inválido o identificadores duplicados. No se ha importado nada.",
       );
     ids.add(deck.id);
-    const entryIds = new Set<string>();
-    for (const entry of deck.entries) {
-      if (
-        !isRecord(entry) ||
-        typeof entry.id !== "string" ||
-        !entry.id ||
-        entryIds.has(entry.id) ||
-        !SECTIONS.includes(entry.section as (typeof SECTIONS)[number]) ||
-        !Number.isInteger(entry.quantity) ||
-        Number(entry.quantity) < 1 ||
-        Number(entry.quantity) > 999 ||
-        typeof entry.name !== "string" ||
-        !entry.name.trim() ||
-        typeof entry.original !== "string" ||
-        (entry.cardId !== undefined && typeof entry.cardId !== "string")
-      )
-        throw new Error(
-          "La copia contiene cartas inválidas. No se ha importado nada.",
-        );
-      entryIds.add(entry.id);
-    }
   }
   return data as unknown as Backup;
 }
-export async function importBackup(backup: Backup): Promise<number> {
+export async function importBackup(
+  backup: Backup,
+  repository: DeckRepository = localDeckRepository,
+): Promise<number> {
   // Revalidate at the storage boundary; never overwrite existing decks.
   const validated = parseBackup(JSON.stringify(backup));
-  await db.transaction("rw", db.decks, async () => {
-    for (const deck of validated.decks) {
-      const exists = await db.decks.get(deck.id);
-      await db.decks.add(
-        exists
-          ? {
-              ...deck,
-              id: crypto.randomUUID(),
-              name: `${deck.name} (importado)`,
-            }
-          : deck,
-      );
-    }
-  });
-  return validated.decks.length;
+  return repository.importDecks(validated.decks);
 }
-export async function exportBackup(): Promise<void> {
+export async function exportBackup(
+  repository: DeckRepository = localDeckRepository,
+): Promise<void> {
   const backup: Backup = {
     format: "riftbound-deck-manager",
     version: 1,
     exportedAt: new Date().toISOString(),
-    decks: await db.decks.toArray(),
+    decks: await repository.exportDecks(),
   };
   download(
     JSON.stringify(backup, null, 2),

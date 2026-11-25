@@ -44,12 +44,13 @@ export default async function AccountPage({
           <h1>Tu cuenta</h1>
           <p>Has iniciado sesión como <strong>{identity.email ?? "usuario confirmado"}</strong>.</p>
           <p className="muted">
-            Los mazos continúan únicamente en este navegador. La sincronización
-            con Supabase todavía no está disponible.
+            Mientras la sesión esté activa, la aplicación usa tu colección
+            remota privada. Tus mazos locales permanecen separados en este
+            navegador y no se suben automáticamente.
           </p>
           <div className="stack-actions">
             <a className="button-link" href="/cuenta/seguridad">Ver sesión protegida</a>
-            <a className="button-link" href="/biblioteca">Abrir biblioteca local</a>
+            <a className="button-link" href="/biblioteca">Abrir colección remota</a>
           </div>
         </section>
       ) : (

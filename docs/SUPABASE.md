@@ -1,6 +1,6 @@
-# Supabase: esquema C01 y autenticación C02
+# Supabase: esquema C01, autenticación C02 y mazos remotos C03
 
-C01 prepara persistencia remota futura. C02 conecta exclusivamente Supabase Auth; `src/services/database.ts` y Dexie siguen siendo la única persistencia de mazos y la caché no cambia. Iniciar o cerrar sesión no vincula, migra ni elimina la colección local. La persistencia de mazos en Supabase no está disponible todavía.
+C01 creó el esquema y la RPC transaccional; C02 conectó Supabase Auth; C03 integra los mazos remotos sin sustituir ni migrar la colección local. Dexie continúa almacenando mazos cuando no hay sesión y siempre conserva el catálogo y las imágenes. Iniciar o cerrar sesión no vincula, sube, elimina ni sobrescribe la colección local.
 
 ## Autenticación C02
 
@@ -34,12 +34,50 @@ Todo valor `NEXT_PUBLIC_*` termina en el bundle del navegador. Nunca se debe col
 
 1. Inicia Docker y ejecuta `supabase start`.
 2. Configura `.env.local` solo con la URL y clave publicable locales.
-3. Ejecuta `npm run build` y después `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e` en PowerShell. El E2E crea un usuario sintético único, obtiene confirmación y recuperación desde Mailpit, y comprueba credenciales erróneas, persistencia tras recarga, cierre, página protegida y que la biblioteca local continúa accesible.
+3. Ejecuta `npm run build` y después `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e` en PowerShell. El E2E crea un usuario sintético único, obtiene confirmación y recuperación desde Mailpit, y comprueba credenciales erróneas, persistencia tras recarga, cierre, página protegida y selección de la colección remota al iniciar sesión.
 4. Revisa manualmente el correo local en `http://127.0.0.1:54324` si necesitas inspeccionar un flujo.
 5. Ejecuta `supabase db reset` y `supabase test db` para confirmar que Auth no ha alterado la migración ni las 26 pruebas RLS de C01.
 6. Termina con `supabase stop` si ya no necesitas la pila local.
 
 El test Auth se omite con un motivo explícito si la aplicación se construye sin configuración Supabase; esto representa el modo local soportado, no una validación de Auth. La revisión completa de C02 debe ejecutarlo con la pila configurada.
+
+## Repositorios y modos C03
+
+`src/services/deck-repository.ts` define un contrato común para listar, consultar, guardar, eliminar, duplicar, importar, exportar, buscar y ordenar mazos. `localDeckRepository` lo implementa sobre la tabla Dexie existente y `createRemoteDeckRepository` lo implementa sobre `/api/decks`. La validación estructural de `deck-validation.ts` es compartida por ambos repositorios y por el servidor; no comprueba legalidad competitiva de Riftbound.
+
+La aplicación elige una sola colección:
+
+- sin sesión usa exclusivamente los mazos de IndexedDB;
+- con una identidad verificada usa exclusivamente sus mazos remotos privados;
+- catálogo, metadatos e imágenes continúan en IndexedDB en ambos modos;
+- las colecciones no se mezclan ni se transfieren automáticamente;
+- cerrar sesión vuelve a mostrar la colección local sin modificarla;
+- los borradores de sesión remotos se separan por `userId`, y la colección en memoria se invalida antes de cargar otra identidad.
+
+La interfaz indica “Modo local” o “Modo remoto”, y las copias JSON operan únicamente sobre la colección activa. Importar un archivo en modo remoto es una acción explícita; no constituye sincronización ni migración automática.
+
+## API privada de mazos
+
+Los Route Handlers `GET/POST /api/decks` y `GET/DELETE /api/decks/[id]` vuelven a verificar los claims en servidor y usan el cliente Supabase de la sesión con la clave publicable. No aceptan ni construyen un `owner_id`: RLS y `auth.uid()` delimitan todas las filas. Las respuestas privadas incluyen `Cache-Control: private, no-store`.
+
+Los guardados invocan una sola vez `public.save_deck`; la cabecera y todas las entradas se confirman o revierten juntas. Crear, editar, duplicar e importar usan IDs generados en cliente para que el upsert sea idempotente. El repositorio comparte una promesa para pulsaciones concurrentes de la misma operación y nunca comunica éxito tras una respuesta fallida. Las eliminaciones usan la tabla `decks`; la cascada aprobada en C01 elimina sus entradas.
+
+La importación de una colección completa usa `POST /api/decks/import` y la RPC `public.import_decks(jsonb)` añadida por la migración C03. Esta pieza SQL mínima es necesaria porque varias llamadas HTTP a `save_deck` no pueden compartir una transacción: una caída o un error intermedio dejaría mazos anteriores confirmados. `import_decks` valida la identidad con `auth.uid()`, no acepta `owner_id`, compone la RPC `save_deck` para cada mazo y ejecuta todo el lote en una sola transacción PostgreSQL. Solo `authenticated` puede ejecutarla; no usa `service_role`. Cualquier error revierte también los mazos procesados antes del fallo.
+
+Las respuestas distinguen sesión caducada, permiso denegado, entrada inválida, fallo de red y fallo remoto sin exponer detalles de Postgres. La validación conserva IDs, secciones, cantidades, orden, referencias opcionales de cartas, fechas, notas, texto original y texto fuente multilínea.
+
+El estado de autenticación tiene tres resultados efectivos: verificado local, verificado remoto o indeterminado/error. Un fallo de `/api/auth/status` nunca se interpreta como ausencia de sesión: la colección queda bloqueada, se descartan datos privados remotos en memoria y se ofrece un reintento. La tabla local de mazos solo se consulta después de recibir explícitamente un estado válido no autenticado; así un fallo transitorio no puede mostrar ni operar accidentalmente la colección Dexie de ese navegador.
+
+### Validación local de C03
+
+Con la pila local iniciada y `.env.local` configurado solo con valores públicos:
+
+1. Ejecuta `npx supabase db reset` y `npx supabase test db`; deben superar las 35 pruebas pgTAP de esquema, RLS, atomicidad y rollback, incluidas las 9 de importación batch C03.
+2. Ejecuta `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`.
+3. Ejecuta `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e`. El escenario C03 crea usuarios sintéticos únicos, guarda y recupera mazos remotos, comprueba exportación sin pérdida, fallo de red sin falso éxito, aislamiento entre cuentas, segundo contexto de navegador y rechazo del API sin sesión.
+4. Repite los E2E sin variables públicas para comprobar el modo Dexie heredado. Los escenarios que requieren Supabase se omiten explícitamente y el resto debe continuar verde.
+
+Los tests no usan proyectos remotos, datos personales ni perfiles persistentes del navegador.
 
 ## Correspondencia con los modelos
 
@@ -53,7 +91,7 @@ Las secciones permitidas reflejan `SECTIONS`; las cantidades mantienen el interv
 
 RLS está habilitado desde la primera migración. `anon` y `public` no reciben permisos; `authenticated` solo recibe CRUD y cada política compara `owner_id` con `auth.uid()`. Las políticas de actualización aplican `USING` y `WITH CHECK`, por lo que un usuario no puede adoptar un mazo ajeno ni cambiar el propietario del suyo. La FK a `auth.users` elimina los mazos al eliminar definitivamente al usuario. La clave de servicio de Supabase omite RLS por diseño y nunca debe estar en el navegador.
 
-Para un guardado completo, la integración futura debe invocar `public.save_deck` una vez con los campos del mazo y el array JSON `entries`. La función deriva el propietario de la sesión (no acepta `owner_id`), hace upsert del mazo y reemplaza sus entradas dentro de la misma transacción PostgreSQL. Cualquier error revierte todos esos cambios. Las eliminaciones simples pueden borrar `decks`; `ON DELETE CASCADE` elimina sus entradas. C02 o una fase posterior decidirá el cliente y la sincronización; C01 no sustituye Dexie.
+Para un guardado completo, C03 invoca `public.save_deck` una vez con los campos del mazo y el array JSON `entries`. La función deriva el propietario de la sesión (no acepta `owner_id`), hace upsert del mazo y reemplaza sus entradas dentro de la misma transacción PostgreSQL. Cualquier error revierte todos esos cambios. Las eliminaciones borran `decks`; `ON DELETE CASCADE` elimina sus entradas. C03 no sustituye Dexie ni implementa sincronización bidireccional.
 
 ## Aplicación local reproducible
 
@@ -80,6 +118,6 @@ Solo después de validar localmente y recibir autorización para usar un proyect
 3. Revisa el destino con `supabase migration list`.
 4. Aplica únicamente las migraciones versionadas con `supabase db push`; no ejecutes `seed.sql` en remoto.
 5. En el Dashboard, comprueba en **Database > Tables** que `decks` y `deck_entries` muestran RLS habilitado y revisa sus políticas. No edites el esquema manualmente.
-6. C02 permite configurar URL y clave publicable para Auth. No copies claves secretas y no conectes todavía el CRUD de mazos: esa integración pertenece a C03 o tareas posteriores.
+6. Configura únicamente la URL y clave publicable para Auth y CRUD de C03. No copies claves secretas. La creación o conexión de un proyecto remoto requiere autorización posterior; C03 se valida exclusivamente contra Supabase local.
 
 Si Docker o el CLI no están disponibles, los pasos 2–4 de la validación local quedan pendientes; la inspección estática y los controles npm no equivalen a haber ejecutado la migración.

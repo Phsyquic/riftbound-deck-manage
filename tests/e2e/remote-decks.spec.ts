@@ -1,0 +1,266 @@
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
+import type { Backup } from "../../src/models/types";
+
+type MailSearch = { messages?: Array<{ ID: string }> };
+type MailMessage = { HTML?: string; Text?: string };
+
+async function authLink(request: APIRequestContext, email: string) {
+  let found = "";
+  await expect
+    .poll(
+      async () => {
+        const response = await request.get(
+          `http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+        );
+        if (!response.ok()) return "";
+        const search = (await response.json()) as MailSearch;
+        for (const item of search.messages ?? []) {
+          const detail = await request.get(
+            `http://127.0.0.1:54324/api/v1/message/${item.ID}`,
+          );
+          const message = (await detail.json()) as MailMessage;
+          const body = `${message.HTML ?? ""}\n${message.Text ?? ""}`;
+          found =
+            body
+              .match(/https?:\/\/[^\s"'<>]+/g)
+              ?.find((url) => url.includes("type=email"))
+              ?.replace(/&amp;/g, "&") ?? "";
+          if (found) return found;
+        }
+        return "";
+      },
+      { timeout: 15_000, intervals: [250, 500, 1_000] },
+    )
+    .not.toBe("");
+  return found;
+}
+
+async function register(page: Page, request: APIRequestContext, email: string, password: string) {
+  await page.goto("/cuenta");
+  await page.getByRole("tab", { name: "Crear cuenta" }).click();
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Registrarme" }).click();
+  await expect(page.getByRole("status")).toContainText("Revisa el correo local");
+  await page.goto(await authLink(request, email));
+}
+
+async function logout(page: Page) {
+  await page.goto("/cuenta/seguridad");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/mensaje=sesion-cerrada/);
+}
+
+async function login(context: BrowserContext, email: string, password: string) {
+  const page = await context.newPage();
+  await page.goto("/cuenta");
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL(/\/cuenta\/seguridad/);
+  return page;
+}
+
+test.describe("persistencia remota de mazos con Supabase local", () => {
+  test("CRUD, import/export, recarga, aislamiento por cuenta y otro contexto", async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(150_000);
+    const statusResponse = await request.get("/api/auth/status");
+    const status = (await statusResponse.json()) as { configured: boolean };
+    test.skip(!status.configured, "requiere Supabase local y variables públicas");
+
+    const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const password = "Synthetic-C03-Password-1!";
+    const firstEmail = `c03-a-${suffix}@example.com`;
+    const secondEmail = `c03-b-${suffix}@example.com`;
+
+    await page.goto("/biblioteca");
+    await page.getByRole("button", { name: "Crear manualmente" }).click();
+    await page.locator(".section-main").getByRole("button", { name: "Añadir carta" }).click();
+    await page.getByLabel("Nombre de carta").fill("Carta local sintética");
+    await page.getByLabel("Nombre del mazo").fill("Local preservado");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Guardar mazo" }).click();
+    await expect(page.getByRole("button", { name: "Local preservado", exact: true })).toBeVisible();
+
+    await register(page, request, firstEmail, password);
+
+    await page.route("**/api/auth/status", (route) =>
+      route.abort("internetdisconnected"),
+    );
+    await page.goto("/biblioteca");
+    await expect(page.locator(".notice.error[role='alert']")).toContainText(
+      "No se pudo verificar la sesión",
+    );
+    await expect(page.getByText("Local preservado")).toHaveCount(0);
+    await expect(page.locator(".local-badge")).not.toContainText(
+      "Colección remota privada",
+    );
+    await expect(page.getByRole("button", { name: "Crear manualmente" })).toHaveCount(0);
+    await page.unroute("**/api/auth/status");
+    await page.getByRole("button", { name: "Reintentar verificación" }).click();
+    await expect(page.locator(".local-badge")).toContainText(
+      "Colección remota privada",
+    );
+
+    const sourceText = [
+      "Legend",
+      "1 Ahri, Nine-Tailed Fox",
+      "",
+      "Main Deck",
+      "3 Charm",
+      "2 Orb of Deception",
+    ].join("\n");
+    await page.goto("/importar");
+    await expect(page.locator(".local-badge")).toContainText(
+      "Colección remota privada",
+    );
+    await expect(page.getByText("Local preservado")).toHaveCount(0);
+    await page.getByLabel("Decklist").fill(sourceText);
+    await page.getByRole("button", { name: "Revisar importación" }).click();
+    await page.getByLabel("Nombre del mazo").fill("C03 remoto");
+    await page.getByLabel("Notas").fill("primera línea\nsegunda línea");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Guardar mazo" }).click();
+    await expect(page).toHaveURL(/\/biblioteca/);
+    await expect(page.getByRole("button", { name: "C03 remoto", exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "C03 remoto", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "C03 remoto", exact: true }).click();
+    await page.getByLabel("Notas").fill("primera línea\nsegunda línea\neditado en remoto");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Guardar mazo" }).click();
+    await expect(page).toHaveURL(/\/biblioteca/);
+    await page.goto("/datos");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportar colección JSON" }).click();
+    const download = await downloadPromise;
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const backupBuffer = Buffer.concat(chunks);
+    const backup = JSON.parse(backupBuffer.toString("utf8")) as Backup;
+    expect(backup.decks).toHaveLength(1);
+    expect(backup.decks[0]).toMatchObject({
+      name: "C03 remoto",
+      notes: "primera línea\nsegunda línea\neditado en remoto",
+      sourceText,
+    });
+    expect(backup.decks[0].entries.map(({ section, quantity, name }) => ({
+      section,
+      quantity,
+      name,
+    }))).toEqual([
+      { section: "legend", quantity: 1, name: "Ahri, Nine-Tailed Fox" },
+      { section: "main", quantity: 3, name: "Charm" },
+      { section: "main", quantity: 2, name: "Orb of Deception" },
+    ]);
+    const apiDeck = await page.context().request.get(
+      `/api/decks/${encodeURIComponent(backup.decks[0].id)}`,
+    );
+    expect(apiDeck.ok()).toBe(true);
+    expect((await apiDeck.json()) as { deck: unknown }).toMatchObject({
+      deck: backup.decks[0],
+    });
+
+    const rejectedFirstId = `batch-first-${suffix}`;
+    const rejectedSecondId = `batch-invalid-${suffix}`;
+    const rejectedBatch = await page.context().request.post("/api/decks/import", {
+      data: {
+        decks: [
+          { ...backup.decks[0], id: rejectedFirstId, name: "No parcial one" },
+          {
+            ...backup.decks[0],
+            id: rejectedSecondId,
+            name: "No parcial invalid",
+            entries: backup.decks[0].entries.map((entry, index) =>
+              index === 0 ? { ...entry, quantity: 0 } : entry,
+            ),
+          },
+        ],
+      },
+    });
+    expect(rejectedBatch.status()).toBe(422);
+    expect(
+      (await page.context().request.get(
+        `/api/decks/${encodeURIComponent(rejectedFirstId)}`,
+      )).status(),
+    ).toBe(404);
+
+    await page.locator("input[type='file']").setInputFiles({
+      name: "c03-backup.json",
+      mimeType: "application/json",
+      buffer: backupBuffer,
+    });
+    await page.getByRole("button", { name: "Importar 1 mazos" }).click();
+    await expect(page.getByText("Colección importada")).toBeVisible();
+
+    await page.goto("/biblioteca");
+    await expect(page.locator(".deck-card")).toHaveCount(2);
+    await page.getByLabel("Eliminar C03 remoto (importado)").click();
+    await page.getByRole("button", { name: "Eliminar mazo" }).click();
+    await expect(page.locator(".deck-card")).toHaveCount(1);
+    await page.getByLabel("Duplicar C03 remoto").click();
+    await expect(page.locator(".deck-card")).toHaveCount(2);
+    await page.getByLabel("Eliminar C03 remoto", { exact: true }).click();
+    await page.getByRole("button", { name: "Eliminar mazo" }).click();
+    await expect(page.locator(".deck-card")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "C03 remoto (copia)", exact: true }).click();
+    await page.getByLabel("Nombre del mazo").fill("No debe guardarse");
+    await page.getByRole("checkbox").check();
+    await page.route("**/api/decks", async (route) => {
+      if (route.request().method() === "POST") await route.abort("internetdisconnected");
+      else await route.continue();
+    });
+    await page.getByRole("button", { name: "Guardar mazo" }).click();
+    await expect(page.locator(".notice.error[role='alert']")).toContainText(
+      "No se pudo conectar",
+    );
+    await page.unroute("**/api/decks");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await page.getByRole("button", { name: "Descartar cambios" }).click();
+    await expect(page).toHaveURL(/\/biblioteca/);
+    await expect(page.getByRole("button", { name: "C03 remoto (copia)", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "No debe guardarse", exact: true })).toHaveCount(0);
+
+    await logout(page);
+    await page.goto("/biblioteca");
+    await expect(page.getByText("Guardada en este navegador")).toBeVisible();
+    await expect(page.getByText("C03 remoto (copia)")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Local preservado", exact: true })).toBeVisible();
+
+    await register(page, request, secondEmail, password);
+    await page.goto("/biblioteca");
+    await expect(page.getByText("C03 remoto (copia)")).toHaveCount(0);
+    await expect(page.getByText("Local preservado")).toHaveCount(0);
+    await logout(page);
+
+    const secondContext = await browser.newContext({ baseURL: "http://localhost:5173" });
+    const secondPage = await login(secondContext, firstEmail, password);
+    await secondPage.goto("/biblioteca");
+    await expect(
+      secondPage.getByRole("button", { name: "C03 remoto (copia)", exact: true }),
+    ).toBeVisible();
+    await secondContext.close();
+  });
+
+  test("rechaza el API remoto sin sesión", async ({ request }) => {
+    const statusResponse = await request.get("/api/auth/status");
+    const status = (await statusResponse.json()) as { configured: boolean };
+    test.skip(!status.configured, "requiere Supabase local y variables públicas");
+    const response = await request.get("/api/decks");
+    expect(response.status()).toBe(401);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  });
+});

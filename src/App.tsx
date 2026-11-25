@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Archive,
   BookOpen,
   Check,
+  Cloud,
   Database,
   Download,
   FilePlus2,
@@ -22,7 +23,15 @@ import {
 import { db } from "./services/database";
 import { refreshCatalog } from "./services/catalog";
 import { parseDecklist } from "./services/parser";
-import { deckRepository, emptyDeck } from "./services/decks";
+import { emptyDeck, localDeckRepository } from "./services/decks";
+import {
+  filterAndSortDecks,
+  type DeckRepository,
+} from "./services/deck-repository";
+import {
+  createRemoteDeckRepository,
+  RemoteDeckError,
+} from "./services/remote-decks";
 import {
   deckToText,
   download,
@@ -36,7 +45,10 @@ import { DeckEditor } from "./components/DeckEditor";
 import { DeckViewer } from "./components/DeckViewer";
 import { DeckCard } from "./components/DeckCard";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { AuthStatus } from "./components/AuthStatus";
+import {
+  AuthStatus,
+  type AuthStatusValue,
+} from "./components/AuthStatus";
 
 type Route =
   | { view: "library" }
@@ -47,6 +59,24 @@ type Route =
   | { view: "editor"; deckId: string };
 
 const NEW_DECK_STORAGE_KEY = "riftbound-new-deck-draft";
+
+function isAuthStatus(value: unknown): value is AuthStatusValue {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const status = value as Record<string, unknown>;
+  const hasValidShape =
+    typeof status.configured === "boolean" &&
+    typeof status.authenticated === "boolean" &&
+    (status.userId === null || typeof status.userId === "string") &&
+    (status.email === null || typeof status.email === "string");
+  if (!hasValidShape) return false;
+  return status.authenticated
+    ? status.configured === true &&
+        typeof status.userId === "string" &&
+        status.userId.length > 0
+    : status.userId === null;
+}
 
 function routeFromPath(pathname: string): Route {
   if (pathname === "/" || pathname === "/biblioteca") {
@@ -98,12 +128,43 @@ export default function App() {
   const [persistent, setPersistent] = useState<boolean | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [dbError, setDbError] = useState("");
+  const [collectionError, setCollectionError] = useState("");
+  const [authStatus, setAuthStatus] = useState<AuthStatusValue | null>(null);
+  const [authStatusError, setAuthStatusError] = useState("");
+  const [remoteCollection, setRemoteCollection] = useState<
+    { userId: string; decks: Deck[] } | undefined
+  >();
+  const remoteLoadVersion = useRef(0);
+  const authStatusVersion = useRef(0);
+  const remoteRepository = useMemo(() => createRemoteDeckRepository(), []);
   const cards = useLiveQuery(() => db.cards.toArray(), []);
-  const decks = useLiveQuery(
-    () => db.decks.orderBy("updatedAt").reverse().toArray(),
-    [],
+  const localDecks = useLiveQuery(
+    () =>
+      authStatus !== null && !authStatus.authenticated
+        ? db.decks.orderBy("updatedAt").reverse().toArray()
+        : [],
+    [authStatus?.authenticated],
   );
   const meta = useLiveQuery(() => db.meta.get("catalog"));
+  const remoteUserId = authStatus?.authenticated ? authStatus.userId : null;
+  const repository: DeckRepository | undefined =
+    authStatus === null
+      ? undefined
+      : remoteUserId
+        ? remoteRepository
+        : localDeckRepository;
+  const decks =
+    authStatus === null
+      ? undefined
+      : remoteUserId
+        ? remoteCollection?.userId === remoteUserId
+          ? remoteCollection.decks
+          : undefined
+        : localDecks;
+  const remoteMode = repository?.mode === "remote";
+  const draftStorageKey = remoteUserId
+    ? `${NEW_DECK_STORAGE_KEY}:${remoteUserId}`
+    : NEW_DECK_STORAGE_KEY;
   const selectedDeck =
     route.view === "viewer" || route.view === "editor"
       ? decks?.find((deck) => deck.id === route.deckId)
@@ -129,6 +190,79 @@ export default function App() {
       window.removeEventListener("offline", update);
     };
   }, []);
+  const refreshAuthStatus = useCallback(async () => {
+    const version = ++authStatusVersion.current;
+    setAuthStatusError("");
+    try {
+      const response = await fetch("/api/auth/status", { cache: "no-store" });
+      const payload: unknown = await response.json();
+      if (!response.ok || !isAuthStatus(payload)) throw new Error("invalid auth status");
+      if (authStatusVersion.current !== version) return;
+      setAuthStatus((current) =>
+        current?.configured === payload.configured &&
+        current.authenticated === payload.authenticated &&
+        current.userId === payload.userId &&
+        current.email === payload.email
+          ? current
+          : payload,
+      );
+    } catch {
+      if (authStatusVersion.current !== version) return;
+      setAuthStatus(null);
+      setAuthStatusError(
+        "No se pudo verificar la sesión. La colección permanece bloqueada para proteger tus datos.",
+      );
+    }
+  }, []);
+  const reloadRemote = useCallback(
+    async (userId: string) => {
+      const version = ++remoteLoadVersion.current;
+      setRemoteCollection(undefined);
+      setCollectionError("");
+      try {
+        const nextDecks = await remoteRepository.list({ sort: "recent" });
+        if (remoteLoadVersion.current === version) {
+          setRemoteCollection({ userId, decks: nextDecks });
+        }
+      } catch (error) {
+        if (remoteLoadVersion.current !== version) return;
+        setRemoteCollection({ userId, decks: [] });
+        setCollectionError(
+          error instanceof Error
+            ? error.message
+            : "No se pudo cargar la colección remota.",
+        );
+        if (
+          error instanceof RemoteDeckError &&
+          error.code === "unauthorized"
+        ) {
+          await refreshAuthStatus();
+        }
+      }
+    },
+    [refreshAuthStatus, remoteRepository],
+  );
+  useEffect(() => {
+    void refreshAuthStatus();
+    const refresh = () => void refreshAuthStatus();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [refreshAuthStatus]);
+  useEffect(() => {
+    setNewDraft(null);
+    setDeleteDeck(null);
+    setBackup(null);
+    setCollectionError("");
+    if (remoteUserId) void reloadRemote(remoteUserId);
+    else {
+      remoteLoadVersion.current += 1;
+      setRemoteCollection(undefined);
+    }
+  }, [reloadRemote, remoteUserId]);
   useEffect(() => {
     currentPath.current = pathname;
   }, [pathname]);
@@ -143,7 +277,9 @@ export default function App() {
           "Los cambios todavía no se han guardado. ¿Quieres salir y descartarlos?",
         )
       ) {
-        if (view === "create") sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+        if (view === "create" && authStatus !== null) {
+          sessionStorage.removeItem(draftStorageKey);
+        }
         return;
       }
       window.history.pushState(null, "", currentPath.current);
@@ -154,22 +290,23 @@ export default function App() {
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener("popstate", blockHistoryNavigation);
     };
-  }, [hasUnsavedChanges, view]);
+  }, [authStatus, draftStorageKey, hasUnsavedChanges, view]);
   useEffect(() => {
     if (view !== "create") return;
-    const stored = sessionStorage.getItem(NEW_DECK_STORAGE_KEY);
+    if (authStatus === null) return;
+    const stored = sessionStorage.getItem(draftStorageKey);
     if (stored) {
       try {
         setNewDraft(JSON.parse(stored) as Deck);
         return;
       } catch {
-        sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+        sessionStorage.removeItem(draftStorageKey);
       }
     }
     const deck = emptyDeck();
-    sessionStorage.setItem(NEW_DECK_STORAGE_KEY, JSON.stringify(deck));
+    sessionStorage.setItem(draftStorageKey, JSON.stringify(deck));
     setNewDraft(deck);
-  }, [view]);
+  }, [authStatus, draftStorageKey, view]);
   async function action(fn: () => Promise<unknown>, success: string) {
     try {
       await fn();
@@ -180,6 +317,10 @@ export default function App() {
           e instanceof Error ? e.message : "No se pudo completar la operación.",
         error: true,
       });
+      if (e instanceof RemoteDeckError && e.code === "unauthorized") {
+        setRemoteCollection(undefined);
+        await refreshAuthStatus();
+      }
     }
   }
   async function updateCatalog(includeImages = false) {
@@ -196,9 +337,17 @@ export default function App() {
   }
   function createManually() {
     const deck = emptyDeck();
-    sessionStorage.setItem(NEW_DECK_STORAGE_KEY, JSON.stringify(deck));
+    sessionStorage.setItem(draftStorageKey, JSON.stringify(deck));
     setNewDraft(deck);
     router.push("/mazos/nuevo");
+  }
+  function requireRepository(): DeckRepository {
+    if (!repository) {
+      throw new Error(
+        "No se puede acceder a la colección hasta verificar la sesión.",
+      );
+    }
+    return repository;
   }
   async function readBackup(file?: File) {
     if (!file) return;
@@ -213,17 +362,10 @@ export default function App() {
       });
     }
   }
-  const filtered = (decks ?? [])
-    .filter((d) =>
-      `${d.name} ${d.legend} ${d.notes}`
-        .toLowerCase()
-        .includes(query.toLowerCase()),
-    )
-    .sort((a, b) =>
-      sort === "name"
-        ? a.name.localeCompare(b.name)
-        : b.updatedAt.localeCompare(a.updatedAt),
-    );
+  const filtered = filterAndSortDecks(decks ?? [], {
+    query,
+    sort: sort === "name" ? "name" : "recent",
+  });
   const titles = {
     library: "Mi biblioteca",
     import: "Importar decklist",
@@ -238,9 +380,10 @@ export default function App() {
         <a
           className="brand"
           href="/biblioteca"
+          aria-disabled={authStatus === null}
           onClick={(e) => {
             e.preventDefault();
-            navigate("/biblioteca");
+            if (authStatus !== null) navigate("/biblioteca");
           }}
         >
           <span className="brand-icon">
@@ -261,6 +404,7 @@ export default function App() {
                 ? "selected"
                 : ""
             }
+            disabled={authStatus === null}
             onClick={() => navigate("/biblioteca")}
           >
             <Layers3 size={19} /> Mi biblioteca{" "}
@@ -268,12 +412,14 @@ export default function App() {
           </button>
           <button
             className={view === "import" ? "selected" : ""}
+            disabled={authStatus === null}
             onClick={() => navigate("/importar")}
           >
             <FilePlus2 size={19} /> Importar decklist
           </button>
           <button
             className={view === "storage" ? "selected" : ""}
+            disabled={authStatus === null}
             onClick={() => navigate("/datos")}
           >
             <Archive size={19} /> Datos y copias
@@ -281,14 +427,37 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="local-badge">
-            <HardDrive size={18} />
+            {authStatus === null ? (
+              <ShieldCheck size={18} />
+            ) : remoteMode ? (
+              <Cloud size={18} />
+            ) : (
+              <HardDrive size={18} />
+            )}
             <div>
-              Tu colección es tuya<small>Guardada en este navegador</small>
+              {authStatus === null
+                ? "Colección bloqueada"
+                : remoteMode
+                  ? "Colección remota privada"
+                  : "Tu colección es tuya"}
+              <small>
+                {authStatus === null
+                  ? "Verificando la identidad"
+                  : remoteMode
+                  ? `Cuenta: ${authStatus?.email ?? "sesión activa"}`
+                  : "Guardada en este navegador"}
+              </small>
             </div>
           </div>
           <div className="sidebar-foot">
             <span className={`status-dot ${online ? "" : "offline"}`} />
-            {online ? "Modo local" : "Sin conexión"}
+            {online
+              ? authStatus === null
+                ? "Modo pendiente"
+                : remoteMode
+                  ? "Modo remoto"
+                  : "Modo local"
+              : "Sin conexión"}
             <span>MVP 1.0</span>
           </div>
         </div>
@@ -301,15 +470,37 @@ export default function App() {
           </span>
           <div className="topbar-actions">
             <span className="private-label">
-              <ShieldCheck size={16} /> Local y privado
+              <ShieldCheck size={16} /> {authStatus === null
+                ? "Verificando privacidad"
+                : remoteMode
+                  ? "Remoto y privado"
+                  : "Local y privado"}
             </span>
-            <AuthStatus />
+            <AuthStatus value={authStatus} />
           </div>
         </header>
         <main>
           {dbError && (
             <div className="notice error" role="alert">
               {dbError}
+            </div>
+          )}
+          {collectionError && (
+            <div className="notice error" role="alert">
+              <span>{collectionError}</span>
+              {remoteUserId && (
+                <button onClick={() => void reloadRemote(remoteUserId)}>
+                  Reintentar
+                </button>
+              )}
+            </div>
+          )}
+          {authStatusError && (
+            <div className="notice error" role="alert">
+              <span>{authStatusError}</span>
+              <button onClick={() => void refreshAuthStatus()}>
+                Reintentar verificación
+              </button>
             </div>
           )}
           {notice && (
@@ -350,7 +541,7 @@ export default function App() {
                         : "Controla tu catálogo local y protege tu colección."}
               </p>
             </div>
-            {view === "library" && (
+            {view === "library" && authStatus !== null && (
               <button
                 className="primary"
                 onClick={() => navigate("/importar")}
@@ -380,7 +571,11 @@ export default function App() {
           )}
           {view === "library" && decks === undefined && !dbError && (
             <div className="panel" role="status">
-              Cargando biblioteca desde IndexedDB…
+              {authStatus === null
+                ? "Comprobando el modo de la colección…"
+                : remoteMode
+                  ? "Cargando colección remota privada…"
+                  : "Cargando biblioteca desde IndexedDB…"}
             </div>
           )}
           {view === "library" && decks !== undefined && !dbError && (
@@ -420,7 +615,10 @@ export default function App() {
                       onView={() => router.push(deckPath(deck.id))}
                       onDuplicate={() =>
                         void action(
-                          () => deckRepository.duplicate(deck),
+                          async () => {
+                            await requireRepository().duplicate(deck);
+                            if (remoteUserId) await reloadRemote(remoteUserId);
+                          },
                           "Mazo duplicado.",
                         )
                       }
@@ -471,17 +669,19 @@ export default function App() {
                       <Check size={15} /> OCR en tu ordenador
                     </span>
                     <span>
-                      <Check size={15} /> Sin cuentas
+                      <Check size={15} /> {remoteMode ? "Colección privada" : "Sin cuentas"}
                     </span>
                     <span>
-                      <Check size={15} /> Disponible sin conexión
+                      <Check size={15} /> {remoteMode ? "Disponible en tus dispositivos" : "Disponible sin conexión"}
                     </span>
                   </div>
                 </div>
               )}
               <div className="library-footer">
                 <span>
-                  <HardDrive size={15} /> Almacenamiento local · IndexedDB
+                  {remoteMode ? <Cloud size={15} /> : <HardDrive size={15} />} {remoteMode
+                    ? "Colección privada · Supabase"
+                    : "Almacenamiento local · IndexedDB"}
                 </span>
                 <button
                   className="text-button"
@@ -492,8 +692,9 @@ export default function App() {
               </div>
             </>
           )}
-          {view === "import" && (
+          {view === "import" && repository && (
             <ImportPanel
+              storageMode={remoteMode ? "remote" : "local"}
               onCancel={() => navigate("/biblioteca")}
               onReview={(text) => {
                 const entries = parseDecklist(text, cards ?? []);
@@ -506,7 +707,7 @@ export default function App() {
                 }
                 const deck = { ...emptyDeck(), entries, sourceText: text };
                 sessionStorage.setItem(
-                  NEW_DECK_STORAGE_KEY,
+                  draftStorageKey,
                   JSON.stringify(deck),
                 );
                 setNewDraft(deck);
@@ -518,7 +719,9 @@ export default function App() {
             decks === undefined &&
             !dbError && (
               <div className="panel" role="status">
-                Cargando mazo desde este navegador…
+                {remoteMode
+                  ? "Cargando mazo desde tu colección remota…"
+                  : "Cargando mazo desde este navegador…"}
               </div>
             )}
           {(view === "viewer" || view === "editor") &&
@@ -527,7 +730,9 @@ export default function App() {
             !dbError && (
               <div className="empty-library" role="status">
                 <span className="eyebrow">MAZO NO ENCONTRADO</span>
-                <h2>Este mazo no existe en este navegador</h2>
+                <h2>
+                  Este mazo no existe en {remoteMode ? "tu colección remota" : "este navegador"}
+                </h2>
                 <p>
                   Comprueba el identificador de la URL o vuelve a tu biblioteca.
                 </p>
@@ -565,7 +770,8 @@ export default function App() {
               cards={cards}
               onCancel={() => navigate("/biblioteca")}
               onSave={async (deck) => {
-                await deckRepository.save(deck);
+                await requireRepository().save(deck);
+                if (remoteUserId) await reloadRemote(remoteUserId);
                 setNotice({ text: "Mazo guardado en tu biblioteca." });
                 router.push("/biblioteca");
               }}
@@ -578,15 +784,16 @@ export default function App() {
               cards={cards}
               onCancel={() => navigate("/biblioteca")}
               onSave={async (deck) => {
-                await deckRepository.save(deck);
-                sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+                await requireRepository().save(deck);
+                if (remoteUserId) await reloadRemote(remoteUserId);
+                sessionStorage.removeItem(draftStorageKey);
                 setNewDraft(null);
                 setNotice({ text: "Mazo guardado en tu biblioteca." });
                 router.push("/biblioteca");
               }}
             />
           )}
-          {view === "storage" && (
+          {view === "storage" && repository && (
             <div className="storage-grid">
               <section className="panel settings-panel">
                 <Database className="gold" size={26} />
@@ -642,7 +849,10 @@ export default function App() {
                   <button
                     className="primary"
                     onClick={() =>
-                      void action(exportBackup, "Copia JSON exportada.")
+                      void action(
+                        () => exportBackup(requireRepository()),
+                        "Copia JSON exportada.",
+                      )
                     }
                   >
                     <Download size={17} /> Exportar colección JSON
@@ -654,24 +864,25 @@ export default function App() {
                 <p className="hint">
                   La importación añade mazos. Si un identificador ya existe, se
                   crea una copia sin sobrescribir el original. El catálogo se
-                  descarga por separado.
+                  descarga por separado. Solo se usa la colección {remoteMode ? "remota activa" : "local"}.
                 </p>
               </section>
               <section className="panel settings-panel storage-wide">
                 <HardDrive className="gold" size={25} />
                 <div>
-                  <h2>Almacenamiento en este ordenador</h2>
+                  <h2>{remoteMode ? "Caché en este ordenador" : "Almacenamiento en este ordenador"}</h2>
                   <p>
-                    Los datos persisten al cerrar la aplicación. Usa siempre{" "}
-                    <strong>http://localhost:5173</strong> y el mismo perfil del
-                    navegador.
+                    {remoteMode
+                      ? "El catálogo y las imágenes permanecen en IndexedDB para ahorrar descargas. Los mazos se recuperan desde tu cuenta."
+                      : <>Los datos persisten al cerrar la aplicación. Usa siempre{" "}<strong>http://localhost:5173</strong> y el mismo perfil del navegador.</>}
                   </p>
                   <p className="hint">
-                    Borrar los datos del navegador también borra los mazos. Las
-                    copias JSON permiten recuperarlos.{" "}
+                    {remoteMode
+                      ? "Borrar los datos del navegador elimina únicamente las cachés y la colección local separada; no elimina los mazos remotos. "
+                      : "Borrar los datos del navegador también borra los mazos. Las copias JSON permiten recuperarlos. "}
                     {persistent
-                      ? "El navegador ha concedido almacenamiento persistente."
-                      : "Puedes solicitar protección frente a la limpieza automática del navegador."}
+                      ? "El navegador ha concedido almacenamiento persistente a IndexedDB."
+                      : "Puedes solicitar protección frente a la limpieza automática de IndexedDB."}
                   </p>
                 </div>
                 <button
@@ -694,10 +905,12 @@ export default function App() {
                 </button>
               </section>
               <div className="storage-note">
-                <BookOpen size={18} />
+                {remoteMode ? <Cloud size={18} /> : <BookOpen size={18} />}
                 <span>
-                  Aplicación local, sin autenticación ni sincronización. El OCR
-                  se ejecuta con Tesseract.js y no sube tus imágenes.
+                  {remoteMode
+                    ? "La sesión usa una colección remota privada. Los mazos locales permanecen separados y no se suben automáticamente."
+                    : "Modo local sin sincronización. Los mazos permanecen en este navegador."}{" "}
+                  El OCR se ejecuta con Tesseract.js y no sube tus imágenes.
                 </span>
               </div>
             </div>
@@ -729,14 +942,14 @@ export default function App() {
           onConfirm={() => {
             setDialogBusy(true);
             void action(async () => {
-              await deckRepository.remove(deleteDeck.id);
+              await requireRepository().remove(deleteDeck.id);
+              if (remoteUserId) await reloadRemote(remoteUserId);
               setDeleteDeck(null);
             }, "Mazo eliminado.").finally(() => setDialogBusy(false));
           }}
         >
           <p>
-            Se eliminará «{deleteDeck.name}» de este navegador. Esta acción no
-            se puede deshacer.
+            Se eliminará «{deleteDeck.name}» de tu colección {remoteMode ? "remota" : "local"}. Esta acción no se puede deshacer.
           </p>
         </ConfirmDialog>
       )}
@@ -749,7 +962,8 @@ export default function App() {
           onConfirm={() => {
             setDialogBusy(true);
             void action(async () => {
-              await importBackup(backup);
+              await importBackup(backup, requireRepository());
+              if (remoteUserId) await reloadRemote(remoteUserId);
               setBackup(null);
             }, "Colección importada. Tus mazos anteriores se han conservado.").finally(
               () => setDialogBusy(false),
@@ -769,7 +983,7 @@ export default function App() {
           onClose={() => setDiscardTarget(null)}
           onConfirm={() => {
             if (view === "create") {
-              sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+              sessionStorage.removeItem(draftStorageKey);
               setNewDraft(null);
             }
             router.push(discardTarget);

@@ -1,0 +1,49 @@
+import type { Deck } from "../models/types";
+
+export type DeckSort = "recent" | "name";
+export type DeckQuery = { query?: string; sort?: DeckSort };
+export type DeckRepositoryMode = "local" | "remote";
+
+export interface DeckRepository {
+  readonly mode: DeckRepositoryMode;
+  list(options?: DeckQuery): Promise<Deck[]>;
+  get(id: string): Promise<Deck | undefined>;
+  save(deck: Deck): Promise<Deck>;
+  remove(id: string): Promise<void>;
+  duplicate(deck: Deck): Promise<Deck>;
+  importDecks(decks: Deck[]): Promise<number>;
+  exportDecks(): Promise<Deck[]>;
+}
+
+export function filterAndSortDecks(
+  decks: readonly Deck[],
+  { query = "", sort = "recent" }: DeckQuery = {},
+): Deck[] {
+  const normalizedQuery = query.trim().toLocaleLowerCase("es");
+  return decks
+    .filter((deck) =>
+      `${deck.name} ${deck.legend} ${deck.notes}`
+        .toLocaleLowerCase("es")
+        .includes(normalizedQuery),
+    )
+    .sort((left, right) =>
+      sort === "name"
+        ? left.name.localeCompare(right.name, "es")
+        : right.updatedAt.localeCompare(left.updatedAt),
+    );
+}
+
+export function duplicateDeck(deck: Deck, now = new Date()): Deck {
+  const timestamp = now.toISOString();
+  return {
+    ...deck,
+    id: crypto.randomUUID(),
+    name: `${deck.name} (copia)`,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    entries: deck.entries.map((entry) => ({
+      ...entry,
+      id: crypto.randomUUID(),
+    })),
+  };
+}

@@ -10,6 +10,7 @@ export async function GET() {
     {
       configured: getSupabasePublicConfig() !== null,
       authenticated: identity !== null,
+      userId: identity?.id ?? null,
       email: identity?.email ?? null,
     },
     {

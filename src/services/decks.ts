@@ -1,29 +1,59 @@
 import type { Deck } from "../models/types";
 import { db } from "./database";
-export const deckRepository = {
-  async save(deck: Deck) {
-    await db.decks.put({
-      ...deck,
-      name: deck.name.trim(),
-      legend: deck.entries.find((e) => e.section === "legend")?.name ?? "",
-      updatedAt: new Date().toISOString(),
-    });
+import {
+  duplicateDeck,
+  filterAndSortDecks,
+  type DeckRepository,
+} from "./deck-repository";
+import { parseDeck, prepareDeckForSave } from "./deck-validation";
+
+export const localDeckRepository: DeckRepository = {
+  mode: "local",
+  async list(options) {
+    return filterAndSortDecks(await db.decks.toArray(), options);
   },
-  async remove(id: string) {
+  async get(id) {
+    const deck = await db.decks.get(id);
+    return deck ? parseDeck(deck) : undefined;
+  },
+  async save(deck) {
+    const saved = prepareDeckForSave(deck);
+    await db.decks.put(saved);
+    return saved;
+  },
+  async remove(id) {
     await db.decks.delete(id);
   },
-  async duplicate(deck: Deck) {
-    const now = new Date().toISOString();
-    await db.decks.add({
-      ...deck,
-      id: crypto.randomUUID(),
-      name: `${deck.name} (copia)`,
-      createdAt: now,
-      updatedAt: now,
-      entries: deck.entries.map((e) => ({ ...e, id: crypto.randomUUID() })),
+  async duplicate(deck) {
+    const copy = duplicateDeck(parseDeck(deck));
+    await db.decks.add(copy);
+    return copy;
+  },
+  async importDecks(decks) {
+    const validated = decks.map(parseDeck);
+    await db.transaction("rw", db.decks, async () => {
+      for (const deck of validated) {
+        const exists = await db.decks.get(deck.id);
+        await db.decks.add(
+          exists
+            ? {
+                ...deck,
+                id: crypto.randomUUID(),
+                name: `${deck.name} (importado)`,
+              }
+            : deck,
+        );
+      }
     });
+    return validated.length;
+  },
+  async exportDecks() {
+    return (await db.decks.toArray()).map(parseDeck);
   },
 };
+
+// Kept as a compatibility alias for callers that explicitly need local mode.
+export const deckRepository = localDeckRepository;
 export function emptyDeck(): Deck {
   const now = new Date().toISOString();
   return {

@@ -5,7 +5,7 @@ import "../styles.css";
 export const metadata: Metadata = {
   title: "Riftbound Deck Manager",
   description:
-    "Tu biblioteca local de mazos de Riftbound. Importa, revisa y organiza tus decklists.",
+    "Tu biblioteca privada de mazos de Riftbound. Importa, revisa y organiza tus decklists en modo local o remoto.",
   icons: { icon: "/favicon.svg" },
 };
 

@@ -4,9 +4,11 @@ import { recognizeImage } from "../services/ocr";
 export function ImportPanel({
   onReview,
   onCancel,
+  storageMode,
 }: {
   onReview: (text: string) => void;
   onCancel: () => void;
+  storageMode: "local" | "remote";
 }) {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"text" | "image">("text");
@@ -164,8 +166,9 @@ export function ImportPanel({
           <div>
             <strong>Guarda y organiza</strong>
             <p>
-              Tu colección permanece en este navegador y puedes exportarla
-              cuando quieras.
+              {storageMode === "remote"
+                ? "El mazo se guarda en la colección privada de tu cuenta y puedes exportarlo cuando quieras."
+                : "Tu colección permanece en este navegador y puedes exportarla cuando quieras."}
             </p>
           </div>
         </div>

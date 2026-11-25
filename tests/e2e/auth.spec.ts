@@ -112,6 +112,6 @@ test.describe("Supabase Auth local", () => {
 
     await page.goto("/biblioteca");
     await expect(page.getByRole("heading", { name: /Mi biblioteca/ })).toBeVisible();
-    await expect(page.getByText("Guardada en este navegador")).toBeVisible();
+    await expect(page.locator(".local-badge")).toContainText("Colección remota privada");
   });
 });
