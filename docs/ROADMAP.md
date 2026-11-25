@@ -11,7 +11,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | B02 | Introducir rutas funcionales de biblioteca, nuevo, importar, detalle y editar | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `6a9ad63` |
 | B03 | Adaptación completa del navegador/OCR, incluidas subrutas | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `5158464` |
 | C01 | Diseñar e implementar el esquema inicial de Supabase | Completada y aprobada; Testing PASS, 26 pruebas pgTAP |
-| C02–C05 | Acceso, sincronización y migración de datos | No autorizadas |
+| C02 | Autenticación mediante Supabase Auth | Completada y aprobada; Testing PASS, 77 tests, 14 E2E autenticados y 26 pruebas pgTAP |
+| C03–C05 | Sincronización y migración de datos | No autorizadas |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
@@ -53,3 +54,9 @@ Fase B completada y cerrada. Fase C y posteriores no están autorizadas; no inic
 Autorización posterior explícita: ejecutar exclusivamente C01 y detenerse antes de C02–C05. Se crearon las tablas `decks` y `deck_entries`, la operación transaccional `save_deck`, RLS y políticas de propiedad, datos sintéticos y 26 pruebas pgTAP. IndexedDB y la caché local permanecen intactos. Implementación inicial: `27dcd97`; corrección y configuración reproducible: `f0cef3a`; evidencia: `agent-runs/C01.md`.
 
 Un fixture JSON confundía un salto real con la secuencia literal `\n`; la RPC conservaba correctamente el valor recibido. Develop corrigió el fixture y añadió una regresión que distingue ambos valores. Testing ejecutó independientemente `supabase db reset` y `supabase test db` sobre la instancia local aislada: migración y seed correctos, 26/26 pruebas, integridad, atomicidad, rollback, cascada, privilegios y RLS verificados. Lint, typecheck, 71 tests y build también están verdes. C01 queda aprobada; no iniciar C02–C05.
+
+## Cierre de C02
+
+Autorización posterior explícita: ejecutar exclusivamente C02 y detenerse antes de C03–C05. Se integró Supabase Auth local con clientes browser/server, cookies SSR renovables, verificación de identidad en servidor, registro y confirmación por correo, login/logout, recuperación/restablecimiento, estado de interfaz y una página protegida. El modo sin cuenta y la persistencia IndexedDB continúan operativos; no existe CRUD remoto ni vinculación de datos locales.
+
+Testing independiente emitió **PASS**: lint, typecheck, build, 77/77 tests unitarios, 14/14 E2E de producción con Supabase/Mailpit local, 13/13 E2E heredados sin configuración Auth y 26/26 pgTAP. También verificó renovación y expiración, caché privada, redirects internos, ausencia de secretos y conservación de IndexedDB tras logout. Implementación: `1c211e5`; evidencia: `agent-runs/C02.md`. C03–C05 permanecen sin autorización.

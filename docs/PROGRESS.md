@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y la tarea C01 están completadas y aprobadas. C01 cerró con ejecución independiente de migraciones, seed y 26 pruebas pgTAP en un entorno Supabase local desechable. C02–C05 y fases posteriores no están autorizadas; sin autenticación de interfaz, sustitución de IndexedDB, migración de datos personales ni publicación.
+Fases A, B y las tareas C01–C02 están completadas y aprobadas. C02 cerró con Supabase Auth exclusivamente local, validación independiente de los flujos de correo/sesión y conservación del modo IndexedDB sin cuenta. C03–C05 y fases posteriores no están autorizadas; sin persistencia remota de mazos, vinculación o migración de datos locales ni publicación.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Fases A, B y la tarea C01 están completadas y aprobadas. C01 cerró con ejecuci
 | B02 | Completada y aprobada | Testing independiente PASS tras dos ciclos: lint, typecheck, 71 tests, build y 13 E2E de producción. Implementación `6a9ad63`; evidencia en `agent-runs/B02.md`. |
 | B03 | Completada y aprobada | Testing independiente PASS: lint, typecheck, 71 tests, build y 13 E2E de producción; OCR directo desde `/importar` y recursos locales verificados. Implementación `5158464`; evidencia en `agent-runs/B03.md`. |
 | C01 | Completada y aprobada | Testing independiente PASS: migración y seed aplicados localmente, 26/26 pgTAP, integridad, atomicidad y RLS verdes. Implementación `27dcd97`; corrección/configuración `f0cef3a`; evidencia en `agent-runs/C01.md`. |
+| C02 | Completada y aprobada | Testing independiente PASS: Auth local completo, 77/77 unitarios, 14/14 E2E autenticados, 13/13 E2E sin Auth y 26/26 pgTAP. Implementación `1c211e5`; evidencia en `agent-runs/C02.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -57,3 +58,11 @@ Develop (`/root/c01_develop`) implementó `decks`, `deck_entries` y `save_deck` 
 La primera ejecución local detectó dos fallos: el fixture SQL serializaba `\\n` como barra+n donde esperaba un LF real. Develop (`/root/c01_fix_develop`) confirmó que `save_deck` y la extracción JSON conservaban correctamente el dato recibido, corrigió el fixture sin tocar la RPC y añadió una regresión independiente para la secuencia literal barra+n. También incorporó `supabase/config.jsonc` y `.gitignore`, formato nativo de Supabase CLI 3.4.0, sin secretos.
 
 Testing (`/root/c01_fix_testing`) revisó independientemente `f0cef3a` y emitió **PASS**. `npx supabase db reset` aplicó la migración y el seed en `127.0.0.1:54322`; `npx supabase test db` superó 26/26 pruebas. Quedaron verificados conservación exacta y orden, restricciones, integridad, atomicidad/rollback, cascada, privilegios, acceso anónimo y RLS entre propietarios. `npm run lint`, `npm run typecheck`, `npm test` (71/71), `npm run build` y `git diff --check` también pasaron. No se usaron bases remotas, secretos ni datos personales. C01 queda cerrada; no iniciar C02–C05 sin autorización posterior.
+
+## C02 — Autenticación mediante Supabase Auth
+
+Develop (`/root/c02_develop`) integró `@supabase/supabase-js` y `@supabase/ssr` con clientes diferenciados, proxy Next 16, cookies renovables y verificación de claims en servidor. Implementó registro/confirmación por Mailpit, login/logout, recuperación/restablecimiento, indicador de estado, errores/carga y `/cuenta/seguridad` protegida. Los redirects se limitan al origen, las respuestas privadas usan `no-store` y `.env.example` solo documenta URL/clave publicable local. IndexedDB sigue siendo la única persistencia de mazos; cerrar sesión no la modifica y la interfaz no anuncia nube disponible.
+
+Testing (`/root/c02_testing`) emitió **PASS** independiente sobre la implementación `1c211e5`: lint, typecheck y build verdes; 77/77 unitarios; 14/14 E2E con Supabase/Mailpit local; modo sin variables con 13/13 E2E heredados y Auth omitido explícitamente; `db reset` y 26/26 pgTAP. Verificó además renovación forzada con refresh válido, rechazo de sesiones expiradas/inválidas, página protegida, caché privada, open redirects, ausencia de claves privadas en Git/bundle y conservación de un mazo sintético local tras logout. No hubo defectos finales; durante Develop se corrigió únicamente un selector E2E ambiguo por el anunciador de Next.
+
+Limitaciones: Windows/Edge headless y datos sintéticos; inspección visual funcional, no pixel-perfect; renovación acelerada modificando la metadata de expiración en una cookie aislada; ningún proyecto remoto por restricción. C02 queda cerrada. No iniciar C03–C05 sin autorización posterior.
