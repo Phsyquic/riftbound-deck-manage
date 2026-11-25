@@ -19,7 +19,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | C05 | Completada y aprobada | Testing independiente PASS: 90/90 unitarios, 18/18 E2E locales autenticados, 13/13 E2E locales y 49/49 pgTAP. Implementación `8d8e542`; evidencia en `agent-runs/C05.md`. |
 | D01 | Completada y aprobada | Testing PASS tras dos ciclos: build real, Chromium administrado, 90/90 unitarios, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 locales con 5 omisiones. Implementación `0b644e5`; corrección `b6d2a4d`; evidencia en `agent-runs/D01.md`. |
 | D02 | Completada y aprobada | Testing PASS independiente desde copia aislada: documentación, enlaces, seguridad y batería completa verificados. Implementación `a189441`; evidencia en `agent-runs/D02.md`. |
-| D03 | En curso; saneamiento local | Respaldo privado preservado; correcciones y revisión independiente pendientes. Publicación bloqueada por falta de licencia escrita o clave Riot específica verificada. Evidencia en `agent-runs/D03.md`. |
+| D03 | En curso; saneamiento local | Implementación local `66b7347`; revisión independiente pendiente. Publicación bloqueada por falta de licencia escrita o clave Riot específica verificada. Evidencia en `agent-runs/D03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
