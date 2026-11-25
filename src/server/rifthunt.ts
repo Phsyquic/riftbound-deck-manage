@@ -22,47 +22,54 @@ export function requestClient(request: Request): string {
   );
 }
 
-function allowWindow(
-  key: string,
-  minuteLimit: number,
-  now: number,
-): boolean {
+function normalizedWindow(key: string, now: number): RateWindow {
+  const current = rateWindows.get(key);
+  if (!current || now - current.minuteStartedAt >= 60_000)
+    return {
+      minuteCount: 0,
+      minuteStartedAt: now,
+      secondCount: 0,
+      secondStartedAt: now,
+    };
+  if (now - current.secondStartedAt >= 1_000)
+    return {
+      ...current,
+      secondCount: 0,
+      secondStartedAt: now,
+    };
+  return { ...current };
+}
+
+function hasCapacity(window: RateWindow, minuteLimit: number): boolean {
+  return window.minuteCount < minuteLimit && window.secondCount < 8;
+}
+
+function consumeWindow(key: string, window: RateWindow): void {
+  rateWindows.set(key, {
+    ...window,
+    minuteCount: window.minuteCount + 1,
+    secondCount: window.secondCount + 1,
+  });
+}
+
+export function allowCatalogRequest(client: string, now = Date.now()): boolean {
   if (rateWindows.size > 10_000) {
     for (const [key, window] of rateWindows) {
       if (now - window.minuteStartedAt >= 60_000) rateWindows.delete(key);
     }
   }
-  const current = rateWindows.get(key);
-  if (!current || now - current.minuteStartedAt >= 60_000) {
-    rateWindows.set(key, {
-      minuteCount: 1,
-      minuteStartedAt: now,
-      secondCount: 1,
-      secondStartedAt: now,
-    });
-    return true;
-  }
-  if (now - current.secondStartedAt >= 1_000) {
-    current.secondCount = 0;
-    current.secondStartedAt = now;
-  }
-  if (
-    current.minuteCount >= minuteLimit ||
-    current.secondCount >= 8
-  )
-    return false;
-  current.minuteCount += 1;
-  current.secondCount += 1;
-  return true;
-}
+  const clientKey = `client:${client}`;
+  const clientWindow = normalizedWindow(clientKey, now);
+  if (!hasCapacity(clientWindow, REQUESTS_PER_MINUTE)) return false;
 
-export function allowCatalogRequest(client: string, now = Date.now()): boolean {
-  // The global window prevents spoofed client headers from increasing the
-  // upstream burst above RiftHunt's published guidance on one server instance.
-  return (
-    allowWindow("global", 120, now) &&
-    allowWindow(`client:${client}`, REQUESTS_PER_MINUTE, now)
-  );
+  const globalWindow = normalizedWindow("global", now);
+  if (!hasCapacity(globalWindow, 120)) return false;
+
+  // Both checks and both increments are synchronous: a denied request mutates
+  // neither quota, and no other request can interleave between them in-process.
+  consumeWindow(clientKey, clientWindow);
+  consumeWindow("global", globalWindow);
+  return true;
 }
 
 async function readBoundedJson(response: Response, maximum: number) {

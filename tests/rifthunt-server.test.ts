@@ -80,4 +80,33 @@ describe("pasarela acotada de RiftHunt", () => {
       expect(allowCatalogRequest(client, 10_000 + count * 1_000)).toBe(true);
     expect(allowCatalogRequest(client, 70_000)).toBe(true);
   });
+
+  it("no carga la cuota global con rechazos de un atacante", () => {
+    const start = 1_000_000;
+    const attacker = crypto.randomUUID();
+    const accepted = Array.from({ length: 120 }, () =>
+      allowCatalogRequest(attacker, start),
+    ).filter(Boolean);
+    expect(accepted).toHaveLength(8);
+
+    // The next second has global capacity: 112 client-denied attempts did not
+    // consume it, so an unrelated client is admitted.
+    expect(allowCatalogRequest(crypto.randomUUID(), start + 1_000)).toBe(true);
+  });
+
+  it("mantiene los límites globales reales", () => {
+    const start = 2_000_000;
+    for (let second = 0; second < 15; second++) {
+      for (let request = 0; request < 8; request++) {
+        expect(
+          allowCatalogRequest(
+            `global-${second}-${request}`,
+            start + second * 1_000,
+          ),
+        ).toBe(true);
+      }
+    }
+    expect(allowCatalogRequest("global-overflow", start + 15_000)).toBe(false);
+    expect(allowCatalogRequest("global-reset", start + 60_000)).toBe(true);
+  });
 });
