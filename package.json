@@ -15,13 +15,15 @@
     "start": "next start --hostname localhost --port 5173"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.109.0",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
     "lucide-react": "^0.468.0",
+    "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tesseract.js": "^7.0.0",
-    "next": "16.4.6"
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

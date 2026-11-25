@@ -267,6 +267,97 @@ nav button.selected {
   font-size: 0.8rem;
   color: #959baa;
 }
+.topbar-actions,
+.auth-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.topbar-actions {
+  margin-left: auto;
+  gap: 18px;
+}
+.auth-status {
+  max-width: 260px;
+  color: #c8b689;
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auth-status:hover {
+  color: var(--gold);
+}
+.spin {
+  animation: auth-spin 1s linear infinite;
+}
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+.auth-page {
+  min-height: 100dvh;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 56px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+.auth-brand {
+  position: static;
+  width: fit-content;
+}
+.auth-panel {
+  padding: 30px;
+}
+.auth-panel h1,
+.auth-panel h2 {
+  margin-bottom: 12px;
+}
+.auth-panel form {
+  margin-top: 24px;
+}
+.auth-panel input {
+  width: 100%;
+  margin-bottom: 18px;
+}
+.auth-message {
+  border-radius: 7px;
+  padding: 11px 13px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.auth-message.error {
+  color: #f3b4ae;
+  background: #e9707010;
+  border: 1px solid #e9707040;
+}
+.auth-message.success {
+  color: #a6d8b7;
+  background: #1d3f2c30;
+  border: 1px solid #33464a;
+}
+.auth-help {
+  display: inline-block;
+  margin-top: 20px;
+  font-size: 0.82rem;
+}
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 15px;
+  border: 1px solid #474b55;
+  border-radius: 6px;
+  color: #d8d9de;
+  font-size: 0.84rem;
+}
+.button-link.primary {
+  background: var(--gold);
+  color: #17140e;
+  border-color: var(--gold);
+}
 .topbar strong {
   color: #ced2dc;
   font-weight: 500;
@@ -1208,6 +1299,9 @@ dialog h2 {
   .private-label {
     font-size: 0.7rem;
   }
+  .topbar-actions {
+    gap: 10px;
+  }
   main {
     padding: 28px 22px;
   }
@@ -1282,6 +1376,13 @@ dialog h2 {
   .private-label {
     font-size: 0;
     gap: 0;
+  }
+  .auth-status {
+    max-width: 150px;
+    font-size: 0.72rem;
+  }
+  .auth-panel {
+    padding: 22px;
   }
   .page-heading {
     flex-direction: column;

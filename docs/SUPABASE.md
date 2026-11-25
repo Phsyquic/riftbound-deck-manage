@@ -1,6 +1,45 @@
-# Supabase: esquema C01
+# Supabase: esquema C01 y autenticación C02
 
-C01 prepara persistencia remota futura sin conectarla todavía a la aplicación. `src/services/database.ts` y Dexie siguen siendo la persistencia local y la caché no cambia.
+C01 prepara persistencia remota futura. C02 conecta exclusivamente Supabase Auth; `src/services/database.ts` y Dexie siguen siendo la única persistencia de mazos y la caché no cambia. Iniciar o cerrar sesión no vincula, migra ni elimina la colección local. La persistencia de mazos en Supabase no está disponible todavía.
+
+## Autenticación C02
+
+La integración usa `@supabase/supabase-js` y `@supabase/ssr` con PKCE y sesiones en cookies. `src/lib/supabase/browser.ts` crea el cliente para componentes cliente y `src/lib/supabase/server.ts` crea uno nuevo por petición para Server Components, Server Actions y Route Handlers. `proxy.ts` ejecuta `getClaims()` en cada petición aplicable, renueva tokens, propaga cookies y aplica `private, no-store`; no se usa `getSession()` para autorizar. `src/lib/auth.ts` vuelve a verificar los claims en servidor antes de entregar una identidad o una página protegida.
+
+Las rutas incorporadas son:
+
+- `/cuenta`: registro, inicio de sesión y estado autenticado.
+- `/auth/confirm`: intercambio de código PKCE o `token_hash`, con destinos internos validados.
+- `/cuenta/recuperar` y `/cuenta/restablecer`: recuperación y actualización de contraseña.
+- `/cuenta/seguridad`: página mínima realmente protegida; no lee ni escribe mazos.
+- `/api/auth/status`: estado verificado en servidor para el indicador de la interfaz, siempre sin caché privada compartida.
+
+El cierre de sesión elimina la sesión de Auth pero no abre ni modifica IndexedDB. Los errores visibles son deliberadamente genéricos: no exponen tokens, contraseñas ni permiten distinguir de forma fiable si una cuenta existe. No se registran credenciales. No se usa `service_role`; las operaciones ordinarias usan exclusivamente la clave pública y conservan las políticas RLS de C01.
+
+### Variables de entorno
+
+La aplicación completa continúa funcionando sin variables de Supabase y muestra “Modo local”. Para validar Auth contra la pila local, copia `.env.example` a `.env.local` y sustituye únicamente `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` por `PUBLISHABLE_KEY` de `supabase status`:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<clave publicable local>
+NEXT_PUBLIC_APP_URL=http://localhost:5173
+```
+
+Todo valor `NEXT_PUBLIC_*` termina en el bundle del navegador. Nunca se debe colocar ahí `SECRET_KEY`, `SERVICE_ROLE_KEY`, `JWT_SECRET`, contraseñas o tokens. `.env.local` está excluido de Git.
+
+`supabase/config.jsonc` habilita confirmación de correo, contraseñas de al menos ocho caracteres, rotación de refresh tokens, Mailpit y únicamente redirecciones locales exactas. Las plantillas versionadas de confirmación y recuperación apuntan a `/auth/confirm`. Tras cambiar esa configuración hay que reiniciar `supabase stop` / `supabase start`.
+
+### Validación local de Auth
+
+1. Inicia Docker y ejecuta `supabase start`.
+2. Configura `.env.local` solo con la URL y clave publicable locales.
+3. Ejecuta `npm run build` y después `$env:PLAYWRIGHT_PRODUCTION='1'; npm run test:e2e` en PowerShell. El E2E crea un usuario sintético único, obtiene confirmación y recuperación desde Mailpit, y comprueba credenciales erróneas, persistencia tras recarga, cierre, página protegida y que la biblioteca local continúa accesible.
+4. Revisa manualmente el correo local en `http://127.0.0.1:54324` si necesitas inspeccionar un flujo.
+5. Ejecuta `supabase db reset` y `supabase test db` para confirmar que Auth no ha alterado la migración ni las 26 pruebas RLS de C01.
+6. Termina con `supabase stop` si ya no necesitas la pila local.
+
+El test Auth se omite con un motivo explícito si la aplicación se construye sin configuración Supabase; esto representa el modo local soportado, no una validación de Auth. La revisión completa de C02 debe ejecutarlo con la pila configurada.
 
 ## Correspondencia con los modelos
 
@@ -41,6 +80,6 @@ Solo después de validar localmente y recibir autorización para usar un proyect
 3. Revisa el destino con `supabase migration list`.
 4. Aplica únicamente las migraciones versionadas con `supabase db push`; no ejecutes `seed.sql` en remoto.
 5. En el Dashboard, comprueba en **Database > Tables** que `decks` y `deck_entries` muestran RLS habilitado y revisa sus políticas. No edites el esquema manualmente.
-6. No copies todavía URL o claves al cliente: la configuración, Auth UI y CRUD pertenecen a C02–C05 y requieren autorización independiente.
+6. C02 permite configurar URL y clave publicable para Auth. No copies claves secretas y no conectes todavía el CRUD de mazos: esa integración pertenece a C03 o tareas posteriores.
 
 Si Docker o el CLI no están disponibles, los pasos 2–4 de la validación local quedan pendientes; la inspección estática y los controles npm no equivalen a haber ejecutado la migración.

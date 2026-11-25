@@ -36,6 +36,7 @@ import { DeckEditor } from "./components/DeckEditor";
 import { DeckViewer } from "./components/DeckViewer";
 import { DeckCard } from "./components/DeckCard";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { AuthStatus } from "./components/AuthStatus";
 
 type Route =
   | { view: "library" }
@@ -298,9 +299,12 @@ export default function App() {
             Tu espacio <span className="breadcrumb-divider">/</span>{" "}
             <strong>{titles[view]}</strong>
           </span>
-          <span className="private-label">
-            <ShieldCheck size={16} /> Local y privado
-          </span>
+          <div className="topbar-actions">
+            <span className="private-label">
+              <ShieldCheck size={16} /> Local y privado
+            </span>
+            <AuthStatus />
+          </div>
         </header>
         <main>
           {dbError && (
