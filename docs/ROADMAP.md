@@ -2,12 +2,14 @@
 
 Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PROGRESS.md`.
 
-| Fase / tarea | Objetivo | Estado inicial |
+| Fase / tarea | Objetivo | Estado |
 | --- | --- | --- |
 | A01 | Git local, exclusiones, entorno e instalación reproducible, commit base | Completada |
 | A02 | Orquestador, Develop y Testing; configuración nativa y evidencia real | Completada y aprobada; Testing PASS |
 | A03 | ESLint, typecheck ampliado y controles verdes mediante agentes configurados | Completada y aprobada; Testing PASS, implementación `0d4eb58` |
-| B01–B03 | Next.js, rutas y adaptación del navegador/OCR | No autorizada |
+| B01 | Migrar arranque, layout y CSS a Next.js App Router | Completada y aprobada; Testing PASS, 71 tests y 8 E2E de producción; implementación `adf6ef4` |
+| B02 | Introducir rutas funcionales de biblioteca, nuevo, importar, detalle y editar | No autorizada |
+| B03 | Adaptación completa del navegador/OCR, incluidas subrutas | No autorizada; solo ajustes mínimos requeridos por B01 |
 | C01–C05 | Supabase, acceso y migración de datos | No autorizada |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
@@ -21,4 +23,12 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 
 La aprobación de Fase A no autoriza Fase B. El flujo se documenta por tarea y conserva las limitaciones que no puedan verificarse.
 
-Fase A cerrada el 2026-11-25: carga nativa real de ambos agentes, dos ciclos A03 y controles independientes verdes (71 tests). Sin bloqueos; limitación de mantenimiento: ESLint 9 fuera de soporte y override transitivo a revisar al actualizar Node. Evidencias: `agent-runs/A02.md` y `agent-runs/A03.md`.
+Autorización posterior explícita: ejecutar únicamente B01. Criterios verificables y evidencia en `agent-runs/B01.md`; conservar los 71 tests, validar producción y flujos existentes mediante Testing independiente y proteger el origen/datos de IndexedDB.
+
+Fase A cerrada el 2026-11-25: carga nativa real de ambos agentes, dos ciclos A03 y controles independientes verdes (71 tests). La limitación heredada de ESLint 9/override se resuelve posteriormente en B01. Evidencias: `agent-runs/A02.md` y `agent-runs/A03.md`.
+
+## Cierre de B01
+
+Next.js 16.4.6 App Router, React 19.3.1, Node 24.22.3 LTS portable, TypeScript 5.9.3 y ESLint 10.15.0. Testing PASS independiente en instalación limpia, lint/typecheck, 71 tests, build/start y 8 E2E de producción. Se conserva la aplicación, su diseño, servicios y datos; solo arranque/configuración y URL OCR cambian. Evidencia completa y commit de implementación: `agent-runs/B01.md`.
+
+B02 puede partir del layout y ruta raíz existentes; aún no hay rutas funcionales nuevas. B03 tiene OCR y almacenamiento verificados en raíz; adaptación a futuras subrutas pendiente. Sin bloqueos B01. Ambas tareas requieren autorización posterior; el trabajo se detiene tras B01.
