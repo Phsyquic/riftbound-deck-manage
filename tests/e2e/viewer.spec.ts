@@ -157,9 +157,16 @@ test("vista visual, ampliación, lista escrita, copia y caché offline sin modif
   });
   await page.route("https://**/*", (route) => route.abort());
   await page.reload();
+  await expect(page).toHaveURL(/\/mazos\/view-deck$/);
+  await expect(
+    page.getByRole("button", { name: "Vista visual", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page
-    .getByRole("button", { name: "Ver mazo Demacia visual", exact: true })
-    .click();
+    .getByRole("button", {
+      name: "Ampliar Call to Glory, 3 copias",
+      exact: true,
+    })
+    .scrollIntoViewIfNeeded();
   await expect
     .poll(() =>
       page

@@ -128,6 +128,7 @@ for (const format of ["Markdown", "líneas separadas"]) {
     await page
       .getByRole("button", { name: "Guardar mazo", exact: true })
       .click();
+    await expect(page).toHaveURL(/\/biblioteca$/);
     await page.reload();
     await page
       .getByRole("button", { name: "Jarvan Demacia", exact: true })
@@ -191,6 +192,7 @@ test("importa, exige revisión, persiste, edita, duplica, exporta, restaura y el
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Guardar mazo", exact: true }).click();
+  await expect(page).toHaveURL(/\/biblioteca$/);
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Jinx Test", exact: true }),
@@ -299,6 +301,7 @@ test("OCR real funciona sin ninguna petición externa", async ({ page }) => {
   ).toBeDisabled();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Guardar mazo", exact: true }).click();
+  await expect(page).toHaveURL(/\/biblioteca$/);
   await page.reload();
   await expect(
     page.getByRole("button", { name: "OCR sin catálogo", exact: true }),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Archive,
   BookOpen,
@@ -35,11 +36,53 @@ import { DeckEditor } from "./components/DeckEditor";
 import { DeckViewer } from "./components/DeckViewer";
 import { DeckCard } from "./components/DeckCard";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-type View = "library" | "import" | "editor" | "storage" | "viewer";
+
+type Route =
+  | { view: "library" }
+  | { view: "import" }
+  | { view: "create" }
+  | { view: "storage" }
+  | { view: "viewer"; deckId: string }
+  | { view: "editor"; deckId: string };
+
+const NEW_DECK_STORAGE_KEY = "riftbound-new-deck-draft";
+
+function routeFromPath(pathname: string): Route {
+  if (pathname === "/" || pathname === "/biblioteca") {
+    return { view: "library" };
+  }
+  if (pathname === "/importar") return { view: "import" };
+  if (pathname === "/mazos/nuevo") return { view: "create" };
+  if (pathname === "/datos") return { view: "storage" };
+  const editMatch = pathname.match(/^\/mazos\/([^/]+)\/editar$/);
+  if (editMatch) {
+    return { view: "editor", deckId: safeDecode(editMatch[1]) };
+  }
+  const viewMatch = pathname.match(/^\/mazos\/([^/]+)$/);
+  if (viewMatch) {
+    return { view: "viewer", deckId: safeDecode(viewMatch[1]) };
+  }
+  return { view: "library" };
+}
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function deckPath(deckId: string, edit = false) {
+  return `/mazos/${encodeURIComponent(deckId)}${edit ? "/editar" : ""}`;
+}
+
 export default function App() {
-  const [view, setView] = useState<View>("library");
-  const [draft, setDraft] = useState<Deck | null>(null);
-  const [viewedId, setViewedId] = useState<string | null>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+  const route = routeFromPath(pathname);
+  const view = route.view;
+  const [newDraft, setNewDraft] = useState<Deck | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("recent");
   const [notice, setNotice] = useState<{
@@ -50,19 +93,24 @@ export default function App() {
   const [deleteDeck, setDeleteDeck] = useState<Deck | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
-  const [discardTarget, setDiscardTarget] = useState<View | null>(null);
+  const [discardTarget, setDiscardTarget] = useState<string | null>(null);
   const [persistent, setPersistent] = useState<boolean | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [dbError, setDbError] = useState("");
-  const cards = useLiveQuery(() => db.cards.toArray(), [], []);
+  const cards = useLiveQuery(() => db.cards.toArray(), []);
   const decks = useLiveQuery(
     () => db.decks.orderBy("updatedAt").reverse().toArray(),
     [],
-    [],
   );
   const meta = useLiveQuery(() => db.meta.get("catalog"));
-  const viewedDeck = decks.find((deck) => deck.id === viewedId);
+  const selectedDeck =
+    route.view === "viewer" || route.view === "editor"
+      ? decks?.find((deck) => deck.id === route.deckId)
+      : undefined;
   const backupInput = useRef<HTMLInputElement>(null);
+  const currentPath = useRef(pathname);
+  const hasUnsavedChanges =
+    view === "import" || view === "create" || view === "editor";
   useEffect(() => {
     void db
       .open()
@@ -81,12 +129,45 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
-    if (view !== "editor" && view !== "import") return;
+    currentPath.current = pathname;
+  }, [pathname]);
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
+    const blockHistoryNavigation = () => {
+      if (
+        window.confirm(
+          "Los cambios todavía no se han guardado. ¿Quieres salir y descartarlos?",
+        )
+      ) {
+        if (view === "create") sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+        return;
+      }
+      window.history.pushState(null, "", currentPath.current);
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    window.addEventListener("popstate", blockHistoryNavigation);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("popstate", blockHistoryNavigation);
+    };
+  }, [hasUnsavedChanges, view]);
+  useEffect(() => {
+    if (view !== "create") return;
+    const stored = sessionStorage.getItem(NEW_DECK_STORAGE_KEY);
+    if (stored) {
+      try {
+        setNewDraft(JSON.parse(stored) as Deck);
+        return;
+      } catch {
+        sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+      }
+    }
+    const deck = emptyDeck();
+    sessionStorage.setItem(NEW_DECK_STORAGE_KEY, JSON.stringify(deck));
+    setNewDraft(deck);
   }, [view]);
   async function action(fn: () => Promise<unknown>, success: string) {
     try {
@@ -107,14 +188,16 @@ export default function App() {
     }, "Catálogo descargado y guardado para usar sin conexión.");
     setCatalogBusy(false);
   }
-  function navigate(target: View) {
-    if (view === target) return;
-    if (view === "editor" || view === "import") setDiscardTarget(target);
-    else setView(target);
+  function navigate(target: string) {
+    if (pathname === target) return;
+    if (hasUnsavedChanges) setDiscardTarget(target);
+    else router.push(target);
   }
-  function edit(deck: Deck) {
-    setDraft(deck);
-    setView("editor");
+  function createManually() {
+    const deck = emptyDeck();
+    sessionStorage.setItem(NEW_DECK_STORAGE_KEY, JSON.stringify(deck));
+    setNewDraft(deck);
+    router.push("/mazos/nuevo");
   }
   async function readBackup(file?: File) {
     if (!file) return;
@@ -129,7 +212,7 @@ export default function App() {
       });
     }
   }
-  const filtered = decks
+  const filtered = (decks ?? [])
     .filter((d) =>
       `${d.name} ${d.legend} ${d.notes}`
         .toLowerCase()
@@ -140,22 +223,23 @@ export default function App() {
         ? a.name.localeCompare(b.name)
         : b.updatedAt.localeCompare(a.updatedAt),
     );
-  const titles: Record<View, string> = {
+  const titles = {
     library: "Mi biblioteca",
     import: "Importar decklist",
-    editor: "Revisar mazo",
+    create: "Revisar mazo",
+    editor: selectedDeck?.name ?? "Editar mazo",
     storage: "Datos y copias",
-    viewer: viewedDeck?.name ?? "Ver mazo",
+    viewer: selectedDeck?.name ?? "Ver mazo",
   };
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <a
           className="brand"
-          href="#"
+          href="/biblioteca"
           onClick={(e) => {
             e.preventDefault();
-            navigate("library");
+            navigate("/biblioteca");
           }}
         >
           <span className="brand-icon">
@@ -169,24 +253,27 @@ export default function App() {
         <nav>
           <button
             className={
-              view === "library" || view === "editor" || view === "viewer"
+              view === "library" ||
+              view === "create" ||
+              view === "editor" ||
+              view === "viewer"
                 ? "selected"
                 : ""
             }
-            onClick={() => navigate("library")}
+            onClick={() => navigate("/biblioteca")}
           >
             <Layers3 size={19} /> Mi biblioteca{" "}
-            <span className="nav-count">{decks.length}</span>
+            <span className="nav-count">{decks?.length ?? 0}</span>
           </button>
           <button
             className={view === "import" ? "selected" : ""}
-            onClick={() => navigate("import")}
+            onClick={() => navigate("/importar")}
           >
             <FilePlus2 size={19} /> Importar decklist
           </button>
           <button
             className={view === "storage" ? "selected" : ""}
-            onClick={() => navigate("storage")}
+            onClick={() => navigate("/datos")}
           >
             <Archive size={19} /> Datos y copias
           </button>
@@ -252,7 +339,7 @@ export default function App() {
                   ? "Tus ideas, tus cartas, tus mazos. Todo en un mismo lugar."
                   : view === "import"
                     ? "Del texto o la imagen a un mazo listo para revisar."
-                    : view === "editor"
+                    : view === "editor" || view === "create"
                       ? "Comprueba cada carta. El mazo se guarda cuando tú lo decides."
                       : view === "viewer"
                         ? "Explora tus cartas o consulta la decklist completa."
@@ -260,7 +347,10 @@ export default function App() {
               </p>
             </div>
             {view === "library" && (
-              <button className="primary" onClick={() => setView("import")}>
+              <button
+                className="primary"
+                onClick={() => navigate("/importar")}
+              >
                 <Plus size={18} /> Importar mazo
               </button>
             )}
@@ -284,12 +374,17 @@ export default function App() {
               </button>
             </div>
           )}
-          {view === "library" && (
+          {view === "library" && decks === undefined && !dbError && (
+            <div className="panel" role="status">
+              Cargando biblioteca desde IndexedDB…
+            </div>
+          )}
+          {view === "library" && decks !== undefined && !dbError && (
             <>
               <div className="library-toolbar">
                 <div className="library-tab">
                   <Layers3 size={18} /> Todos los mazos{" "}
-                  <span className="count">{decks.length}</span>
+                  <span className="count">{decks?.length ?? 0}</span>
                 </div>
                 <div className="library-filters">
                   <div className="search-field">
@@ -317,11 +412,8 @@ export default function App() {
                     <DeckCard
                       key={deck.id}
                       deck={deck}
-                      onEdit={() => edit(deck)}
-                      onView={() => {
-                        setViewedId(deck.id);
-                        setView("viewer");
-                      }}
+                      onEdit={() => router.push(deckPath(deck.id, true))}
+                      onView={() => router.push(deckPath(deck.id))}
                       onDuplicate={() =>
                         void action(
                           () => deckRepository.duplicate(deck),
@@ -362,11 +454,11 @@ export default function App() {
                   <div className="empty-actions">
                     <button
                       className="primary"
-                      onClick={() => setView("import")}
+                      onClick={() => navigate("/importar")}
                     >
                       <Plus size={18} /> Importar mi primer mazo
                     </button>
-                    <button onClick={() => edit(emptyDeck())}>
+                    <button onClick={createManually}>
                       <FolderOpen size={17} /> Crear manualmente
                     </button>
                   </div>
@@ -389,7 +481,7 @@ export default function App() {
                 </span>
                 <button
                   className="text-button"
-                  onClick={() => navigate("storage")}
+                  onClick={() => navigate("/datos")}
                 >
                   Gestionar copias de seguridad
                 </button>
@@ -398,9 +490,9 @@ export default function App() {
           )}
           {view === "import" && (
             <ImportPanel
-              onCancel={() => navigate("library")}
+              onCancel={() => navigate("/biblioteca")}
               onReview={(text) => {
-                const entries = parseDecklist(text, cards);
+                const entries = parseDecklist(text, cards ?? []);
                 if (!entries.length) {
                   setNotice({
                     text: "No hay cartas en el texto. Añade al menos una carta.",
@@ -408,33 +500,85 @@ export default function App() {
                   });
                   return;
                 }
-                edit({ ...emptyDeck(), entries, sourceText: text });
+                const deck = { ...emptyDeck(), entries, sourceText: text };
+                sessionStorage.setItem(
+                  NEW_DECK_STORAGE_KEY,
+                  JSON.stringify(deck),
+                );
+                setNewDraft(deck);
+                router.push("/mazos/nuevo");
               }}
             />
           )}
-          {view === "viewer" && viewedDeck && (
+          {(view === "viewer" || view === "editor") &&
+            decks === undefined &&
+            !dbError && (
+              <div className="panel" role="status">
+                Cargando mazo desde este navegador…
+              </div>
+            )}
+          {(view === "viewer" || view === "editor") &&
+            decks !== undefined &&
+            !selectedDeck &&
+            !dbError && (
+              <div className="empty-library" role="status">
+                <span className="eyebrow">MAZO NO ENCONTRADO</span>
+                <h2>Este mazo no existe en este navegador</h2>
+                <p>
+                  Comprueba el identificador de la URL o vuelve a tu biblioteca.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => router.push("/biblioteca")}
+                >
+                  Volver a biblioteca
+                </button>
+              </div>
+            )}
+          {(view === "viewer" || view === "editor" || view === "create") &&
+            cards === undefined &&
+            !dbError && (
+              <div className="panel" role="status">
+                Cargando catálogo desde IndexedDB…
+              </div>
+            )}
+          {view === "viewer" && selectedDeck && cards !== undefined && (
             <DeckViewer
-              key={viewedDeck.id}
-              deck={viewedDeck}
+              key={selectedDeck.id}
+              deck={selectedDeck}
               cards={cards}
-              onEdit={() => edit(viewedDeck)}
-              onBack={() => setView("library")}
+              onEdit={() => router.push(deckPath(selectedDeck.id, true))}
+              onBack={() => router.push("/biblioteca")}
               onRefreshCatalog={() => void updateCatalog(true)}
               catalogBusy={catalogBusy}
               needsImageCatalog={meta?.imageVersion !== 1}
             />
           )}
-          {view === "editor" && draft && (
+          {view === "editor" && selectedDeck && cards !== undefined && (
             <DeckEditor
-              key={draft.id}
-              initial={draft}
+              key={selectedDeck.id}
+              initial={selectedDeck}
               cards={cards}
-              onCancel={() => navigate("library")}
+              onCancel={() => navigate("/biblioteca")}
               onSave={async (deck) => {
                 await deckRepository.save(deck);
-                setView("library");
-                setDraft(null);
                 setNotice({ text: "Mazo guardado en tu biblioteca." });
+                router.push("/biblioteca");
+              }}
+            />
+          )}
+          {view === "create" && newDraft && cards !== undefined && (
+            <DeckEditor
+              key={newDraft.id}
+              initial={newDraft}
+              cards={cards}
+              onCancel={() => navigate("/biblioteca")}
+              onSave={async (deck) => {
+                await deckRepository.save(deck);
+                sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+                setNewDraft(null);
+                setNotice({ text: "Mazo guardado en tu biblioteca." });
+                router.push("/biblioteca");
               }}
             />
           )}
@@ -487,7 +631,7 @@ export default function App() {
                   JSON. Guárdalo donde prefieras.
                 </p>
                 <div className="settings-value">
-                  {decks.length}
+                  {decks?.length ?? 0}
                   <span>mazos en tu colección</span>
                 </div>
                 <div className="stack-actions">
@@ -620,9 +764,12 @@ export default function App() {
           confirm="Descartar cambios"
           onClose={() => setDiscardTarget(null)}
           onConfirm={() => {
-            setView(discardTarget);
+            if (view === "create") {
+              sessionStorage.removeItem(NEW_DECK_STORAGE_KEY);
+              setNewDraft(null);
+            }
+            router.push(discardTarget);
             setDiscardTarget(null);
-            setDraft(null);
           }}
         >
           <p>
