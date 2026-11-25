@@ -8,8 +8,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | A02 | Orquestador, Develop y Testing; configuración nativa y evidencia real | Completada y aprobada; Testing PASS |
 | A03 | ESLint, typecheck ampliado y controles verdes mediante agentes configurados | Completada y aprobada; Testing PASS, implementación `0d4eb58` |
 | B01 | Migrar arranque, layout y CSS a Next.js App Router | Completada y aprobada; Testing PASS, 71 tests y 8 E2E de producción; implementación `adf6ef4` |
-| B02 | Introducir rutas funcionales de biblioteca, nuevo, importar, detalle y editar | No autorizada |
-| B03 | Adaptación completa del navegador/OCR, incluidas subrutas | No autorizada; solo ajustes mínimos requeridos por B01 |
+| B02 | Introducir rutas funcionales de biblioteca, nuevo, importar, detalle y editar | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `6a9ad63` |
+| B03 | Adaptación completa del navegador/OCR, incluidas subrutas | No autorizada |
 | C01–C05 | Supabase, acceso y migración de datos | No autorizada |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
@@ -31,4 +31,10 @@ Fase A cerrada el 2026-11-25: carga nativa real de ambos agentes, dos ciclos A03
 
 Next.js 16.4.6 App Router, React 19.3.1, Node 24.22.3 LTS portable, TypeScript 5.9.3 y ESLint 10.15.0. Testing PASS independiente en instalación limpia, lint/typecheck, 71 tests, build/start y 8 E2E de producción. Se conserva la aplicación, su diseño, servicios y datos; solo arranque/configuración y URL OCR cambian. Evidencia completa y commit de implementación: `agent-runs/B01.md`.
 
-B02 puede partir del layout y ruta raíz existentes; aún no hay rutas funcionales nuevas. B03 tiene OCR y almacenamiento verificados en raíz; adaptación a futuras subrutas pendiente. Sin bloqueos B01. Ambas tareas requieren autorización posterior; el trabajo se detiene tras B01.
+B02 partió del layout y ruta raíz existentes. B03 tiene OCR y almacenamiento verificados en las rutas actuales; su adaptación completa continúa pendiente. Sin bloqueos B01.
+
+## Cierre de B02
+
+La navegación usa Next.js App Router para `/biblioteca`, `/importar`, `/mazos/nuevo`, `/mazos/[id]`, `/mazos/[id]/editar` y `/datos`, conservando `/` como biblioteca. Los identificadores forman parte de las rutas dinámicas; acceso directo, recarga, Atrás/Adelante, mazos inexistentes, errores de IndexedDB y protección de cambios sin guardar quedaron verificados. Testing independiente aprobó lint, typecheck, 71 tests unitarios, build y 13 E2E de producción (8 existentes y 5 de navegación). Evidencia: `agent-runs/B02.md`.
+
+B03 y las fases posteriores permanecen sin autorización. No se integraron Supabase, autenticación ni funcionalidades nuevas; el trabajo se detiene tras B02.

@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fase A completada y aprobada. El usuario autoriza exclusivamente B01: migración a Next.js App Router conservando funcionalidades y datos. Sin Supabase, autenticación, rediseño ni publicación; B02/B03 no se ejecutan salvo ajustes mínimos imprescindibles para B01.
+Fase A, B01 y B02 completadas y aprobadas. La autorización más reciente cubrió exclusivamente B02: navegación mediante rutas de Next.js App Router, conservando funcionalidades y datos. Sin Supabase, autenticación, rediseño ni publicación; B03 y fases posteriores no están autorizadas.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Fase A completada y aprobada. El usuario autoriza exclusivamente B01: migración
 | A02 | Completada y aprobada | Carga y ejecución nativa de `develop` y `testing` verificadas; marcadores efectivos confirmados y Testing PASS. Evidencia en `agent-runs/A02.md`. |
 | A03 | Completada y aprobada | Testing PASS tras dos ciclos; lint, typecheck, 71 tests y build verdes. Implementación `0d4eb58`; evidencia en `agent-runs/A03.md`. |
 | B01 | Completada y aprobada | Testing independiente PASS: instalación limpia, lint, typecheck, 71 tests, build y 8 E2E de producción. Implementación `adf6ef4`; evidencia en `agent-runs/B01.md`. |
+| B02 | Completada y aprobada | Testing independiente PASS tras dos ciclos: lint, typecheck, 71 tests, build y 13 E2E de producción. Implementación `6a9ad63`; evidencia en `agent-runs/B02.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -29,6 +30,12 @@ Defectos corregidos por Develop: tipos del plugin hooks con ESLint 10; selector 
 
 Sin bloqueos pendientes. Límites: Edge/Windows y datos sintéticos; catálogo externo simulado en E2E, sin certificar disponibilidad del servicio remoto; comparación visual manual, no snapshots deterministas. Los datos locales requieren JavaScript y la aplicación se carga en cliente; la shell se sirve con Next. Node del sistema sigue intacto: activar Node 24 portable como indica README antes de ejecutar comandos.
 
-B02 dispone de la base App Router, pero la navegación funcional permanece en App. B03 conserva OCR operativo en `/` y deberá validar las futuras subrutas cuando se autorice. Ninguna de ambas tareas está ejecutada ni autorizada. No se publica; detenerse aquí.
+B02 completa la navegación funcional con rutas para biblioteca, importación, creación manual, detalle y edición por identificador, además de conservar `/datos`. El acceso directo, recarga, historial del navegador, identificadores inexistentes, errores de almacenamiento y cambios sin guardar están cubiertos por E2E. B03 conserva OCR operativo en las rutas actuales y deberá abordar únicamente su alcance propio cuando se autorice. No se publica; detenerse aquí.
 
-No repetir tareas aprobadas. La autorización posterior se limita a B01; B02, B03 y fases posteriores permanecen pendientes de autorización. No se publica.
+## Cierre de B02
+
+Develop (`/root/b02_develop`) implementó las rutas y pruebas; Testing (`/root/b02_testing`) revisó de forma independiente. El primer ciclo obtuvo FAIL por mojibake visible en cadenas y aserciones nuevas; Develop corrigió únicamente la codificación UTF-8 y Testing confirmó PASS en el segundo ciclo. Resultado acumulado: lint y typecheck PASS, 71/71 tests unitarios, build PASS y 13/13 E2E de producción (8 heredados y 5 nuevos). Sin errores de consola o hidratación observados.
+
+Se conservaron servicios, modelos, esquema Dexie, diseño y flujos de creación, edición, importación y persistencia. Los borradores de creación/importación usan almacenamiento temporal de sesión hasta guardarse. Limitaciones: Edge headless, datos sintéticos y revisión visual sin comparación pixel-perfect. Sin bloqueos pendientes.
+
+No repetir tareas aprobadas. B03 y fases posteriores permanecen pendientes de autorización. No se publica.
