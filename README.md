@@ -1,184 +1,163 @@
 # Riftbound Deck Manager
 
-Aplicación local para Windows, creada con Next.js App Router, React y TypeScript. Importa, revisa y organiza decklists de Riftbound TCG. Los mazos y el catálogo se guardan en IndexedDB mediante Dexie.js. No necesita cuentas, backend de datos ni servicios de pago.
+Riftbound Deck Manager is a Next.js application for importing, reviewing, organizing, and backing up Riftbound TCG decklists. It supports an account-free collection in IndexedDB and, after sign-in, a private Supabase collection protected by server-side identity checks and PostgreSQL Row Level Security (RLS).
 
-## Instalación en Windows
+This technical-assessment repository demonstrates a reproducible production build, local-first browser features, private remote persistence, automated tests, and a real multi-agent workflow. It is not deployed yet and does not claim to validate competitive deck legality.
 
-Entorno de B01: **Node.js 24.22.3 LTS y npm 11.19.1**, Next.js 16.4.6, React 19.3.1 y TypeScript 5.9.3. Se necesita Microsoft Edge o Chrome actualizado. `package.json` limita Node a la rama 24 desde 24.22.3 y npm a la rama 11 desde 11.19.1; Node 20.17 ya no es el entorno admitido.
+## Features
 
-Puedes instalar Node 24 compatible o utilizar el ZIP portable oficial de [Node.js 24.22.3](https://nodejs.org/dist/v24.22.3/). Para el portable, descarga `node-v24.22.3-win-x64.zip`, verifica su SHA256 contra `SHASUMS256.txt` del mismo directorio y extráelo en `.cache/`. Actívalo solo en la sesión de PowerShell actual, sin modificar el PATH del sistema:
+- Create, inspect, edit, duplicate, search, sort, export, and delete decks.
+- Import decklists from text, supported Markdown forms, images, or backup JSON.
+- Run English OCR locally with Tesseract.js assets served from `/ocr/`.
+- Cache the card catalogue and artwork in IndexedDB.
+- Work without an account using Dexie, or sign in to use a private remote collection.
+- Register, confirm, sign in/out, and recover accounts through local Supabase and Mailpit.
+- Selectively copy eligible local decks to the remote collection without changing the originals.
+
+The approved D01 baseline is 90 unit tests, 49 pgTAP tests, 18 authenticated E2E scenarios, and 13 local-mode E2E scenarios with five expected Supabase-only skips. Run the commands below to verify the current checkout.
+
+## Stack and architecture
+
+Node.js 24, npm 11, TypeScript 5.9, Next.js 16 App Router, React 19, Supabase Auth/PostgreSQL/RLS, Dexie/IndexedDB, Tesseract.js, Vitest, pgTAP, and Playwright with managed Chromium.
+
+The browser uses exactly one deck repository after authentication is verified: anonymous uses IndexedDB; authenticated uses only that user's remote rows; indeterminate auth blocks deck operations. Catalogue, image cache, and OCR stay local in both modes. See [Architecture](docs/ARCHITECTURE.md) and [Supabase design](docs/SUPABASE.md).
+
+## Prerequisites and clean installation
+
+- Node.js `>=24.22.3 <25` and npm `>=11.19.1 <12`.
+- Docker Engine/Desktop and Supabase CLI 3.4.0 for authenticated flows.
+- Internet access for initial installation; Chromium installed through Playwright.
+
+From a fresh repository copy:
 
 ```powershell
-$env:PATH = "$(Get-Location)\.cache\node-v24.22.3-win-x64;$env:PATH"
 node --version
-npm.cmd --version
+npm --version
+npm ci
+npx playwright install chromium
 ```
 
-Abre PowerShell en esta carpeta:
+On clean Linux use `npx playwright install --with-deps chromium`. `npm ci` runs `postinstall`, which prepares ignored OCR assets under `public/ocr/`; if scripts were disabled, run `node scripts/prepare-ocr.mjs`.
+
+The app uses `http://localhost:5173`. A different profile, host, scheme, or port has different IndexedDB storage.
+
+## Environment and local Supabase
+
+Local mode needs no environment variables. For Supabase:
 
 ```powershell
-npm ci
+supabase --version
+supabase start
+Copy-Item .env.example .env.local
+supabase db reset
+supabase test db
+```
+
+Replace only the placeholder in `.env.local` with the local `PUBLISHABLE_KEY` reported by `supabase status`:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<local publishable key>
+NEXT_PUBLIC_APP_URL=http://localhost:5173
+```
+
+All `NEXT_PUBLIC_*` values enter browser code. Never place a secret/service-role key, database password, JWT secret, token, or real password there. Do not commit `.env.local` or paste complete `supabase status` output into logs; it contains other local credentials.
+
+`supabase db reset` is destructive only to this repository's local Docker database: it applies versioned migrations and the synthetic `supabase/seed.sql`. Do not run it against a remote project. Expected current pgTAP result: 49 passing tests. Mailpit is at `http://127.0.0.1:54324`. Finish with `supabase stop --no-backup`. Do not run `supabase init`; configuration already exists.
+
+## Development and production
+
+```powershell
 npm run dev
 ```
 
-Abre **http://localhost:5173**. Si PowerShell impide ejecutar `npm.ps1`, utiliza `npm.cmd ci` y `npm.cmd run dev`.
-
-`package-lock.json` se conserva en Git junto con `package.json`. Usa `npm ci` para instalar las versiones resueltas por el lockfile: sustituye `node_modules` y falla si ambos archivos no concuerdan, sin actualizar el lockfile. Reserva `npm install` para cambios intencionados de dependencias y revisa entonces ambos archivos. El comando documenta el procedimiento reproducible; su ejecución y los resultados de pruebas deben registrarse por separado.
-
-La aplicación no necesita variables de entorno propias. `.env.example` documenta esta situación sin credenciales; los archivos `.env*` locales se excluyen de Git salvo esa plantilla. Nunca guardes secretos en variables `NEXT_PUBLIC_*`, porque se incluyen en el código servido al navegador. También se excluyen dependencias, recursos OCR generados, `.next`, cachés, temporales y resultados de pruebas; el código, la documentación, la configuración de agentes y el lockfile se versionan.
-
-La instalación necesita Internet. El script `postinstall` copia el worker, los motores WASM y el idioma inglés de Tesseract a `public/ocr/`. Si instalaste con scripts desactivados, ejecuta:
-
-```powershell
-node scripts/prepare-ocr.mjs
-```
-
-Para ejecutar una compilación local:
+Or run the production artifact:
 
 ```powershell
 npm run build
 npm run start
 ```
 
-Detén el servidor de desarrollo con Ctrl+C antes de iniciar el servidor de producción: ambos utilizan el **mismo puerto 5173** y rechazan cambiar de puerto automáticamente para mantener el origen del almacenamiento. `npm run preview` es un alias de `npm run start`; producción necesita primero `npm run build`.
+Open `http://localhost:5173`. Stop one server before starting another because both use port 5173. Useful routes: `/biblioteca`, `/importar`, `/mazos/nuevo`, `/datos`, `/cuenta`, `/cuenta/seguridad`, and `/mazos/<id>` with its edit route.
 
-### Migración desde Vite (B01)
-
-Antes de actualizar, exporta tu colección JSON desde **Datos y copias** y conserva el archivo fuera del navegador. Después inicia Next.js en **http://localhost:5173**, con el mismo perfil: el esquema, host y puerto deben coincidir exactamente. `https`, `127.0.0.1`, otro puerto o perfil tienen un almacenamiento distinto. B01 mantiene el nombre y las versiones del esquema Dexie; no mueve ni borra bases. La copia JSON contiene mazos, no catálogo ni imágenes. Importarla añade copias cuando ya existen sus identificadores: no es necesario reimportarla si la colección ya aparece.
-
-Si la colección parece vacía, vuelve al origen y perfil anteriores (iniciando allí el servidor si hace falta), exporta el JSON e impórtalo en el destino. No borres los datos del sitio durante la recuperación.
-
-`src/app/layout.tsx` conserva los metadatos, idioma, CSS y contenedor originales; `page.tsx` sirve la única ruta `/`. El envoltorio cliente carga `App` con `ssr: false` porque su árbol usa `navigator` e IndexedDB. La shell se sirve desde Next.js y los datos locales se leen únicamente en el navegador. Se conserva el límite de errores original y Strict Mode; no se han creado rutas funcionales nuevas. Los recursos OCR continúan en `public/ocr`, servidos desde `/ocr/` y generados por `postinstall`.
-
-## Primer uso y funcionamiento sin Internet
-
-1. Pulsa **Descargar catálogo** con conexión. Se consulta `https://api.rifthunt.com/bulk/cards` y se almacena el catálogo en una transacción de IndexedDB.
-2. Importa texto o una imagen PNG, JPG o WebP. El OCR se ejecuta en un Web Worker local con el modelo inglés, correspondiente al idioma del catálogo.
-3. Revisa las seis secciones: **Legend, Champion, Main Deck, Battlefields, Rune Pool y Sideboard**. Corrige cantidades, cambia cartas o muévelas de sección.
-4. Indica un nombre y, opcionalmente, notas; después guarda.
-
-Una vez descargado el catálogo, puedes desconectar Internet y seguir importando, usando OCR, buscando, editando y exportando. **El servidor local debe seguir en ejecución**: no se necesita conexión exterior, pero esta versión no instala un service worker ni se abre directamente con `file://`.
-
-El catálogo se actualiza manualmente desde **Datos y copias**, como máximo una vez cada 24 horas, siguiendo la [guía de RiftHunt](https://rifthunt.com/api/). Una respuesta HTTP errónea, un fallo de red o un esquema inválido conservan íntegra la copia anterior. Se agrupan las impresiones por `oracle_id` y se conservan sus nombres alternativos. El catálogo incluye referencias a ilustraciones; los archivos de imagen se descargan solo al consultar los mazos visualmente.
-
-## Formatos de importación
-
-```text
-Legend
-1 Jinx, Loose Cannon
-
-Champion
-1 Jinx, Demolitionist
-
-Main Deck
-3 Get Excited!
-
-Battlefields
-1 Zaun
-
-Rune Pool
-6 Fury Rune
-6 Chaos Rune
-
-Sideboard
-1 Get Excited!
-```
-
-Es un ejemplo de sintaxis, no un mazo completo ni una garantía de legalidad. También se admiten `3x Carta`, `3xCarta`, `Carta x3`, encabezados con conteos como `Main Deck (40)`, nombres de sección en español y líneas sin cantidad (se propone 1). Las líneas vacías y comentarios que comienzan por `//` se ignoran. Las demás líneas desconocidas se conservan para revisión, incluso si parecen títulos.
-
-Puedes pegar listas con formato Markdown: `**Legend (1)**`, `**3x**Call to Glory`, `**3x Call to Glory**` o `__3x__Call to Glory`. Se retiran los marcadores de formato y las viñetas antes de leer las cantidades, conservando la línea original para la revisión. `Rune Deck (12)` se reconoce como **Rune Pool**. Un nombre mal escrito, como `Jarvaniv, Exemplar of Demacia`, queda pendiente con sugerencias del catálogo; la limpieza del formato no aplica correcciones dudosas de nombres.
-
-También se admite que el portapapeles separe la cantidad y el nombre: una línea `3x` seguida de `Call to Glory` se importa como **3 Call to Glory**, incluso con líneas vacías entre ambas. Se conservan las dos líneas originales. Una cantidad aislada al final, antes de otra cantidad o de un encabezado queda pendiente de revisión: no se descarta ni se asocia a otra sección.
-
-Sin encabezados se proponen secciones para Legend, Battlefield y Rune a partir de coincidencias exactas. Las demás cartas van a Main Deck: una unidad Champion puede estar allí y no se asume que sea el campeón elegido.
-
-Solo se reconocen automáticamente nombres exactos normalizados en mayúsculas/minúsculas, espacios y puntuación tipográfica. Un nombre dudoso o ambiguo **no se sustituye automáticamente**. Las sugerencias se aplican al pulsarlas. Puedes conservar pendientes con una confirmación explícita en la revisión; se guarda el texto original. Cantidades vacías, cero, negativas o no enteras impiden guardar. Se permiten de 1 a 999 unidades por entrada.
-
-El OCR funciona mejor con capturas nítidas de listas de texto. No identifica cartas por sus ilustraciones ni reconstruye con fiabilidad una cuadrícula de cartas. El texto extraído queda editable antes de la revisión. Límites: 20 MB y 40 megapíxeles por imagen; 120 segundos por operación, con cancelación.
-
-## Biblioteca y copias de seguridad
-
-- Buscar por nombre, leyenda o notas y ordenar por modificación o nombre.
-- Editar, duplicar, eliminar con confirmación y exportar cada mazo como `.txt`.
-- **Ver** abre un mazo sin modificarlo. Alterna entre **Vista visual** (ilustraciones, cantidades y ampliación al pulsar cada carta) y **Lista escrita** (texto seleccionable, copiar al portapapeles y descargar TXT). Ambas conservan las seis secciones. **Editar mazo** abre la revisión habitual.
-- **Datos y copias → Exportar colección JSON** incluye todos los mazos, sus secciones, nombres, identificadores, notas, texto original y fechas.
-- **Importar colección JSON** valida el archivo completo antes de escribir, muestra cuántos mazos se añadirán y realiza una transacción atómica. Si un identificador ya existe, crea una copia con otro identificador y el sufijo `(importado)`. Nunca reemplaza la colección existente.
-- Las copias tienen `format: "riftbound-deck-manager"` y `version: 1`. Se rechazan versiones desconocidas, datos inválidos e identificadores repetidos dentro del mismo archivo. Límite de archivo: 25 MB. El catálogo y las imágenes no forman parte del backup; se descargan por separado.
-
-### Ilustraciones y modo sin conexión
-
-Si ya tenías el catálogo de la versión anterior, abre **Ver → Cargar catálogo con imágenes** una vez. Esta migración permite una actualización excepcional aunque aún no hayan pasado 24 horas; después se mantiene el límite habitual. Los mazos existentes se conservan.
-
-La vista visual descarga progresivamente las imágenes visibles y guarda sus blobs en la tabla `images` de IndexedDB. Cuando el catálogo contiene `printing_id`, consulta los detalles de esa impresión para usar la imagen normal de RiftHunt, que permite descargas CORS. Las consultas se limitan a las cartas del mazo, con dos descargas simultáneas y una pausa entre ellas; no se recorre todo el catálogo. Las descargas repetidas se comparten y las imágenes guardadas se leen sin red.
-
-**Guardar imágenes sin conexión** prepara todas las ilustraciones disponibles del mazo y muestra el número guardado y los fallos, si los hay. Hazlo con Internet antes de desconectarte. Las cartas desconocidas o sin imagen muestran su nombre y un marcador. Si el proveedor solo permite mostrar una imagen online o el navegador no permite guardarla, no se considera disponible sin conexión. Una ilustración corresponde a una impresión representativa de la carta; este MVP no incluye selección de artes alternativas.
-
-IndexedDB conserva los datos al cerrar y volver a abrir el navegador. Usa siempre **el mismo perfil y http://localhost:5173**: `127.0.0.1`, otro puerto u otro navegador tienen un almacenamiento diferente. No uses navegación privada para tu colección habitual.
-
-Puedes solicitar almacenamiento persistente en **Datos y copias**. El navegador decide si lo concede. Ningún almacenamiento web garantiza sobrevivir al borrado manual de datos, la eliminación del perfil o un fallo del disco: conserva copias JSON fuera del navegador.
-
-## Organización y futura integración con Tauri
-
-```text
-src/
-  app/              Shell App Router y límite de ejecución en navegador
-  components/       Importación, revisión, visor visual/texto y confirmaciones
-  models/types.ts   Cartas, mazos, secciones y versión del backup
-  services/
-    database.ts     Esquema Dexie versionado
-    catalog.ts      Adaptador RiftHunt, coincidencias y sugerencias
-    images.ts       Descargas limitadas y caché de ilustraciones en IndexedDB
-    parser.ts       Interpretación de decklists y comprobación de tipos
-    decks.ts        Repositorio de mazos
-    backup.ts       Validación, restauración y exportaciones
-    ocr.ts          Worker local de Tesseract
-  App.tsx           Navegación y coordinación de pantallas
-  styles.css        Tema oscuro y diseño responsive
-scripts/
-  prepare-ocr.mjs    Preparación de los recursos OCR locales
-tests/
-  core.test.ts      Parser, catálogo, persistencia y backups
-  ocr.test.ts       Cancelación, timeout y validación de imágenes
-  images.test.ts    Caché, referencias de imágenes y migración de IndexedDB
-  e2e/app.spec.ts   Flujos reales en Edge y OCR sin red externa
-  e2e/viewer.spec.ts Vistas, ampliación, copia, modo offline y datos sin cambios
-```
-
-Los modelos y los servicios no dependen de React. Esta versión utiliza un servidor Next.js local y genera `.next`; ya no genera el `dist` de Vite. Una futura integración con Tauri necesitará evaluar su empaquetado y servidor o exportación estática. La lógica de importación, validación y backups se conserva. Quedan para esa fase la configuración de Tauri/WebView2, los permisos de red y CSP del worker/WASM, y la integración opcional de archivos nativos.
-
-IndexedDB en WebView2 pertenece a un origen/perfil distinto al navegador. La migración inicial a escritorio se realizará exportando e importando JSON; los datos del navegador no aparecen automáticamente en Tauri. No hay código de Tauri ni backend remoto en este MVP.
-
-## Verificación
+## Tests and CI
 
 ```powershell
 npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e
 ```
 
-`lint` comprueba JavaScript, TypeScript y hooks de React en el código, las pruebas, los scripts y las configuraciones. `typecheck` comprueba la aplicación en modo estricto y, mediante `tsconfig.tooling.json`, las pruebas unitarias y E2E, los scripts y las configuraciones. Estos controles no ejecutan las pruebas de navegador; para ello se usa `test:e2e`.
-
-ESLint 10.15.0, TypeScript ESLint 8.74.0 y React Hooks 7.1.1 sustituyen las herramientas anteriores, conservando las reglas de hooks existentes. Se elimina el override transitorio de `minimatch`. TypeScript 5.9.3 se mantiene dentro del rango compatible del parser (`>=4.8.4 <6.1.0`), sin adoptar TypeScript 7. Next.js requiere Node >=20.9 y ESLint 10 requiere ^20.19, ^22.13 o >=24; el entorno Node 24 satisface ambos. Referencias oficiales: [instalación Next.js](https://nextjs.org/docs/app/getting-started/installation), [soporte Next.js](https://nextjs.org/support-policy), [Node LTS](https://nodejs.org/en/about/previous-releases), [React](https://react.dev/versions), [ESLint 10](https://eslint.org/docs/latest/use/migrate-to-10.0.0) y [compatibilidad TypeScript ESLint](https://typescript-eslint.io/users/dependency-versions/).
-
-`typecheck` genera primero los tipos de rutas con `next typegen`, por lo que también funciona antes de la primera compilación. Vite deja de ser el servidor y compilador de la aplicación; puede seguir apareciendo como dependencia interna de Vitest.
-
-Para verificar el servidor de producción con los mismos tests E2E y perfiles aislados:
+Expected approved baseline: 90/90 unit tests. Authenticated production E2E requires running Supabase and `.env.local` configured with public local values:
 
 ```powershell
+supabase db reset
+supabase test db
 npm run build
+$env:PLAYWRIGHT_PRODUCTION = '1'
 npm run test:e2e
 ```
 
-Playwright ejecuta siempre el artefacto creado previamente por `next build` mediante `next start`; no existe una caída silenciosa al servidor de desarrollo. Inicia su propio servidor y falla si el puerto ya está ocupado, por lo que nunca reutiliza una aplicación abierta con datos personales.
+Expected: 49/49 pgTAP and 18/18 E2E, no skips. Playwright always launches `next start`, never development or an existing server.
 
-Las pruebas de navegador usan el Chromium administrado por Playwright, en modo headless, sin depender de Edge ni de un navegador preinstalado. Instálalo una vez con `npx playwright install chromium`; en Linux limpio usa `npx playwright install --with-deps chromium`. Playwright inicia y detiene el servidor automáticamente cuando no existe uno en el puerto 5173. Las pruebas utilizan contextos temporales y no alteran tu perfil habitual.
+For local mode after that run, temporarily move the environment file, remove only the generated build, and rebuild:
 
-El workflow `.github/workflows/ci.yml` reproduce en Linux la instalación con `npm ci`, lint, typecheck, unitarios, build, Supabase local con migraciones/seed y pgTAP, y ambos recorridos E2E de producción: autenticado y modo local. Solo usa la URL y clave publicable generadas por la pila Supabase local; no necesita secretos de GitHub ni proyectos remotos. Ante un fallo conserva durante siete días el informe HTML y capturas PNG sintéticas, pero no trazas, vídeos, variables de entorno, cookies, logs ni volcados de base de datos.
+```powershell
+Move-Item .env.local .env.local.supabase
+Remove-Item -Recurse -Force -LiteralPath .next
+npm run build
+$env:PLAYWRIGHT_PRODUCTION = '1'
+npm run test:e2e
+Move-Item .env.local.supabase .env.local
+```
 
-Se verifican el parser y sus casos ambiguos, la conservación del catálogo ante errores, las copias JSON, la persistencia tras recargar, las operaciones de biblioteca y el OCR con una imagen generada en un canvas, bloqueando peticiones fuera de localhost. Las capturas de las pruebas quedan en `test-results/`.
+Expected: 13/13 E2E and exactly five Supabase-only skips. Tests use temporary Chromium contexts and synthetic `example.invalid` users, never a normal browser profile or personal data.
 
-Este MVP no implementa estadísticas, metajuego, seguimiento de partidas, autenticación, sincronización ni un validador completo de reglas de construcción o legalidad competitiva.
+`.github/workflows/ci.yml` automates this on Linux with Node 24.22.3, Supabase CLI 3.4.0, explicit Chromium installation, two builds, and credential-bearing Supabase output suppressed. D01 reproduced its commands locally; GitHub Actions has not run because the repository is unpublished. Remote CI remains pending D03 and is not claimed green.
 
-Referencias: [RiftHunt API](https://rifthunt.com/api/), [Dexie + React](https://dexie.org/docs/Tutorial/React) y [Tesseract.js API](https://github.com/naptha/tesseract.js/blob/master/docs/api.md). Riftbound y las cartas pertenecen a sus respectivos titulares; esta herramienta no está afiliada a Riot Games.
+## Product demo
+
+Follow [Local demo](docs/DEMO.md) for local CRUD/import/export, authentication, remote persistence, selective transfer, and A/B isolation using synthetic data. A minimal import is:
+
+```text
+Legend
+1 Demo Legend
+
+Main Deck
+3 Demo Card
+
+Rune Pool
+6 Demo Rune
+```
+
+Unknown synthetic cards remain reviewable rather than being silently replaced; this is not a legal-deck claim.
+
+## Security and technical decisions
+
+- Server boundaries verify claims; browser-supplied identity is never trusted.
+- Writes require authenticated, same-origin, bounded, structurally valid input.
+- RLS and restricted grants enforce ownership even on direct database access.
+- `save_deck` and `import_decks` derive `auth.uid()` ownership and commit or roll back atomically.
+- Auth cookies are HTTP-only and private responses are non-cacheable.
+- Ordinary paths never use `service_role`; login/logout/transfer never delete IndexedDB decks.
+- Dexie remains first-class to avoid forced accounts or automatic migration.
+- One repository is selected per verified auth state; errors never fall back unsafely.
+- PostgreSQL RPCs provide transaction boundaries that separate HTTP calls cannot.
+
+## AI-agent evidence
+
+`AGENTS.md` defines Orchestrator delegation/approval, `.codex/agents/` configures native Develop and Testing roles, `docs/agents/` contains separate instructions, and `docs/agent-runs/` records real participants, commands, defects, corrections, reviews, and commits. Testing reviews independently and does not repair functional code. See [Agent workflow evidence](docs/AGENT_EVIDENCE.md).
+
+## Limitations and roadmap
+
+- No GitHub publication, Vercel deployment, remote Supabase project/account, public URL, or remote CI run exists. Those actions belong to D03.
+- Remote availability is unverified; Supabase flows currently use the local stack.
+- There is no bidirectional/offline sync. Transfer is explicit, selective, one-way, and non-destructive.
+- There is no complete sourced competitive-legality validator.
+- OCR targets clear English list text, not card artwork.
+- Automated UI coverage uses headless Chromium and synthetic data; full device, visual, and deployed-production review remain pending.
+
+See the status-separated [Speed Paradigm checklist](docs/SPEED_PARADIGM_CHECKLIST.md). Product-quality phase E and optional phase F are not started.
+
+Riftbound and its cards belong to their respective rights holders. This project is not affiliated with Riot Games.
