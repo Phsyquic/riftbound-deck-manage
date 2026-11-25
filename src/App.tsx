@@ -45,6 +45,7 @@ import { DeckEditor } from "./components/DeckEditor";
 import { DeckViewer } from "./components/DeckViewer";
 import { DeckCard } from "./components/DeckCard";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { LocalTransferPanel } from "./components/LocalTransferPanel";
 import {
   AuthStatus,
   type AuthStatusValue,
@@ -137,12 +138,8 @@ export default function App() {
   const remoteLoadVersion = useRef(0);
   const authStatusVersion = useRef(0);
   const cards = useLiveQuery(() => db.cards.toArray(), []);
-  const localDecks = useLiveQuery(
-    () =>
-      authStatus !== null && !authStatus.authenticated
-        ? db.decks.orderBy("updatedAt").reverse().toArray()
-        : [],
-    [authStatus?.authenticated],
+  const localDecks = useLiveQuery(() =>
+    db.decks.orderBy("updatedAt").reverse().toArray(),
   );
   const meta = useLiveQuery(() => db.meta.get("catalog"));
   const remoteUserId = authStatus?.authenticated ? authStatus.userId : null;
@@ -228,7 +225,9 @@ export default function App() {
   const reloadRemote = useCallback(
     async (userId: string) => {
       const version = ++remoteLoadVersion.current;
-      setRemoteCollection(undefined);
+      setRemoteCollection((current) =>
+        current?.userId === userId ? current : undefined,
+      );
       setCollectionError("");
       try {
         if (!remoteRepository) return;
@@ -916,6 +915,21 @@ export default function App() {
                     : "Solicitar persistencia"}
                 </button>
               </section>
+              {remoteMode &&
+                remoteUserId &&
+                remoteRepository &&
+                localDecks !== undefined &&
+                decks !== undefined && (
+                  <LocalTransferPanel
+                    key={remoteUserId}
+                    userId={remoteUserId}
+                    localDecks={localDecks}
+                    remoteDecks={decks}
+                    repository={remoteRepository}
+                    onImported={() => reloadRemote(remoteUserId)}
+                    onUnauthorized={refreshAuthStatus}
+                  />
+                )}
               <div className="storage-note">
                 {remoteMode ? <Cloud size={18} /> : <BookOpen size={18} />}
                 <span>

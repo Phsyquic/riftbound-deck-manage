@@ -29,11 +29,14 @@ export const localDeckRepository: DeckRepository = {
     await db.decks.add(copy);
     return copy;
   },
-  async importDecks(decks) {
+  async importDecks(decks, options) {
     const validated = decks.map(parseDeck);
     await db.transaction("rw", db.decks, async () => {
       for (const deck of validated) {
         const exists = await db.decks.get(deck.id);
+        if (exists && options?.collision === "reject") {
+          throw new Error("Ya existe un mazo local con ese identificador.");
+        }
         await db.decks.add(
           exists
             ? {

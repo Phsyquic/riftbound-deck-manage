@@ -253,6 +253,23 @@ describe("límites remoto y estructural", () => {
     );
   });
 
+  it("transfiere identificadores exactos sin renombrar colisiones silenciosamente", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ count: 1 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const source = makeDeck("local-id");
+    await expect(
+      createRemoteDeckRepository("user-a").importDecks([source], {
+        collision: "reject",
+      }),
+    ).resolves.toBe(1);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/decks/import");
+    expect(JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body))).toEqual({
+      decks: [source],
+    });
+  });
+
   it("vincula cada request a la identidad esperada y permite abortar al cambiar de cuenta", async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn(

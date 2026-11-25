@@ -3,6 +3,7 @@ import type { Deck } from "../models/types";
 export type DeckSort = "recent" | "name";
 export type DeckQuery = { query?: string; sort?: DeckSort };
 export type DeckRepositoryMode = "local" | "remote";
+export type DeckImportOptions = { collision?: "copy" | "reject" };
 
 export interface DeckRepository {
   readonly mode: DeckRepositoryMode;
@@ -11,7 +12,7 @@ export interface DeckRepository {
   save(deck: Deck): Promise<Deck>;
   remove(id: string): Promise<void>;
   duplicate(deck: Deck): Promise<Deck>;
-  importDecks(decks: Deck[]): Promise<number>;
+  importDecks(decks: Deck[], options?: DeckImportOptions): Promise<number>;
   exportDecks(): Promise<Deck[]>;
 }
 

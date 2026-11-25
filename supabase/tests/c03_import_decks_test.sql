@@ -47,7 +47,7 @@ select results_eq(
 select throws_ok(
   $$select public.import_decks('[
     {
-      "id":"batch-one","name":"Must roll back","legend":"","notes":"","sourceText":"",
+      "id":"batch-before-invalid","name":"Must roll back","legend":"","notes":"","sourceText":"",
       "createdAt":"2026-01-01T10:00:00Z","updatedAt":"2026-01-05T10:00:00Z","entries":[]
     },
     {
@@ -63,12 +63,12 @@ select throws_ok(
 select is(
   (select name from public.decks where id = 'batch-one'),
   'Batch one'::text,
-  'failed batch rolls back an earlier deck update'
+  'failed batch leaves an existing deck unchanged'
 );
 select is(
-  (select count(*) from public.decks where id = 'batch-invalid'),
+  (select count(*) from public.decks where id in ('batch-before-invalid', 'batch-invalid')),
   0::bigint,
-  'failed batch leaves no later partial deck'
+  'failed batch leaves no partial deck'
 );
 
 select set_config('request.jwt.claim.sub', '', true);

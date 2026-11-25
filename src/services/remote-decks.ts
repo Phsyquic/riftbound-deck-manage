@@ -139,8 +139,15 @@ export function createRemoteDeckRepository(expectedUserId: string, signal?: Abor
     async duplicate(deck) {
       return once(`duplicate:${deck.id}`, () => writeDeck(duplicateDeck(parseDeck(deck)), expectedUserId, signal));
     },
-    async importDecks(decks) {
+    async importDecks(decks, options) {
       const validated = decks.map(parseDeck);
+      if (options?.collision === "reject") {
+        await remoteRequest("/api/decks/import", expectedUserId, signal, {
+          method: "POST",
+          body: JSON.stringify({ decks: validated }),
+        });
+        return validated.length;
+      }
       const currentIds = new Set((await this.list()).map((deck) => deck.id));
       const pending = validated.map((deck) => {
         if (!currentIds.has(deck.id)) {

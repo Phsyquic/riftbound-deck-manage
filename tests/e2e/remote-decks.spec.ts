@@ -5,7 +5,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
-import type { Backup } from "../../src/models/types";
+import type { Backup, Deck } from "../../src/models/types";
 
 type MailSearch = { messages?: Array<{ ID: string }> };
 type MailMessage = { HTML?: string; Text?: string };
@@ -67,7 +67,146 @@ async function login(context: BrowserContext, email: string, password: string) {
   return page;
 }
 
+async function seedLocalDecks(page: Page, decks: Deck[]) {
+  await page.route("**/__c05_seed", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>C05 seed</title>" }),
+  );
+  await page.goto("/__c05_seed");
+  await page.evaluate(async (values) => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("riftbound-deck-manager", 20);
+      request.onupgradeneeded = () => {
+        const created = request.result;
+        const store = created.createObjectStore("decks", { keyPath: "id" });
+        for (const key of ["name", "legend", "updatedAt"]) store.createIndex(key, key);
+        created.createObjectStore("cards", { keyPath: "id" }).createIndex("name", "name");
+        created.createObjectStore("meta", { keyPath: "key" });
+        created.createObjectStore("images", { keyPath: "url" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction("decks", "readwrite");
+      for (const value of values) transaction.objectStore("decks").put(value);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+  }, decks);
+}
+
+async function readLocalDecks(page: Page): Promise<Deck[]> {
+  return page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("riftbound-deck-manager");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const decks = await new Promise<Deck[]>((resolve, reject) => {
+      const request = database.transaction("decks", "readonly").objectStore("decks").getAll();
+      request.onsuccess = () => resolve(request.result as Deck[]);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return decks;
+  });
+}
+
 test.describe("persistencia remota de mazos con Supabase local", () => {
+  test("transfiere selectivamente la colección local sin modificarla ni repetirla", async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const status = (await (await request.get("/api/auth/status")).json()) as {
+      configured: boolean;
+    };
+    test.skip(!status.configured, "requiere Supabase local y variables públicas");
+
+    const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const email = `c05-${suffix}@example.com`;
+    const password = "Synthetic-C05-Password-1!";
+    const localDecks: Deck[] = ["uno", "dos"].map((label, index) => ({
+      id: `c05-${label}-${suffix}`,
+      name: `C05 local ${label}`,
+      legend: "Ahri",
+      notes: `nota ${label}\ncon salto`,
+      sourceText: `Legend\n1 Ahri\n\nMain Deck\n${index + 2} Charm`,
+      createdAt: `2026-11-2${index}T10:00:00.000Z`,
+      updatedAt: `2026-11-2${index + 1}T11:00:00.000Z`,
+      entries: [
+        {
+          id: `c05-entry-${label}-${suffix}`,
+          section: "main",
+          quantity: index + 2,
+          name: "Charm",
+          cardId: "card-charm",
+          original: `${index + 2} Charm\ntexto original`,
+        },
+      ],
+    }));
+    await seedLocalDecks(page, localDecks);
+    await register(page, request, email, password);
+    await page.goto("/datos");
+
+    await expect(page.getByRole("heading", { name: "Transferir colección local a esta cuenta" })).toBeVisible();
+    const first = page.locator(".transfer-item", { hasText: "C05 local uno" });
+    const second = page.locator(".transfer-item", { hasText: "C05 local dos" });
+    await expect(first.getByRole("checkbox")).toBeChecked();
+    await second.getByRole("checkbox").uncheck();
+    await page.getByRole("button", { name: "Transferir 1 mazos" }).click();
+    await page.getByRole("button", { name: "Cancelar" }).click();
+
+    const identity = (await (await page.context().request.get("/api/auth/status")).json()) as {
+      userId: string;
+    };
+    const headers = { "X-Riftbound-User": identity.userId };
+    expect((await (await page.context().request.get("/api/decks", { headers })).json()) as { decks: Deck[] })
+      .toMatchObject({ decks: [] });
+
+    await page.route("**/api/decks/import", (route) => route.abort("internetdisconnected"));
+    await page.getByRole("button", { name: "Transferir 1 mazos" }).click();
+    await page.getByRole("button", { name: "Importar 1 mazos" }).click();
+    await expect(page.locator(".transfer-notice[role='alert']")).toContainText("No se pudo conectar");
+    expect((await (await page.context().request.get("/api/decks", { headers })).json()) as { decks: Deck[] })
+      .toMatchObject({ decks: [] });
+    expect((await readLocalDecks(page)).sort((left, right) => left.id.localeCompare(right.id)))
+      .toEqual([...localDecks].sort((left, right) => left.id.localeCompare(right.id)));
+    await page.unroute("**/api/decks/import");
+
+    await page.getByRole("button", { name: "Transferir 1 mazos" }).click();
+    await page.getByRole("button", { name: "Importar 1 mazos" }).click();
+    await expect(page.getByRole("status")).toContainText("1 mazos importados y 1 omitidos");
+
+    const remote = (await (
+      await page.context().request.get(`/api/decks/${encodeURIComponent(localDecks[0]!.id)}`, {
+        headers,
+      })
+    ).json()) as { deck: Deck };
+    expect({
+      ...remote.deck,
+      createdAt: new Date(remote.deck.createdAt).toISOString(),
+      updatedAt: new Date(remote.deck.updatedAt).toISOString(),
+    }).toEqual(localDecks[0]);
+    expect((await readLocalDecks(page)).sort((left, right) => left.id.localeCompare(right.id)))
+      .toEqual([...localDecks].sort((left, right) => left.id.localeCompare(right.id)));
+
+    await page.reload();
+    await expect(first.getByRole("checkbox")).toBeDisabled();
+    await expect(first).toContainText("mismo identificador y contenido");
+
+    const otherContext = await browser.newContext({ baseURL: "http://localhost:5173" });
+    const otherPage = await login(otherContext, email, password);
+    await otherPage.goto("/biblioteca");
+    await expect(otherPage.getByRole("button", { name: "C05 local uno", exact: true })).toBeVisible();
+    await expect(otherPage.getByText("C05 local dos")).toHaveCount(0);
+    await otherPage.goto("/datos");
+    await expect(otherPage.getByText("No hay mazos locales en este navegador")).toBeVisible();
+    await otherContext.close();
+  });
+
   test("CRUD, import/export, recarga, aislamiento por cuenta y otro contexto", async ({
     page,
     request,
