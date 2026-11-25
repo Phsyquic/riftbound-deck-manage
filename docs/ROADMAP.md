@@ -10,7 +10,8 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | B01 | Migrar arranque, layout y CSS a Next.js App Router | Completada y aprobada; Testing PASS, 71 tests y 8 E2E de producción; implementación `adf6ef4` |
 | B02 | Introducir rutas funcionales de biblioteca, nuevo, importar, detalle y editar | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `6a9ad63` |
 | B03 | Adaptación completa del navegador/OCR, incluidas subrutas | Completada y aprobada; Testing PASS, 71 tests y 13 E2E de producción; implementación `5158464` |
-| C01–C05 | Supabase, acceso y migración de datos | No autorizada |
+| C01 | Diseñar e implementar el esquema inicial de Supabase | Implementada; Testing BLOCKED por falta de entorno PostgreSQL/Supabase local |
+| C02–C05 | Acceso, sincronización y migración de datos | No autorizadas |
 | D01–D03 | CI, documentación de entrega y publicación | No autorizada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
@@ -46,3 +47,9 @@ B01/B02 ya cubrían el aislamiento cliente para SSR, prerenderizado e hidrataci�
 Testing independiente aprobó lint, typecheck, 71/71 tests unitarios, build y 13/13 E2E de producción. También comprobó la integridad de worker, idioma y 18 artefactos core JS/WASM. No hubo cambios funcionales, de configuración, dependencias ni esquema. La estructura es razonablemente compatible con un futuro despliegue en Vercel, que no se ejecutó ni certificó. Evidencia: `agent-runs/B03.md`.
 
 Fase B completada y cerrada. Fase C y posteriores no están autorizadas; no iniciar Supabase ni publicación.
+
+## Implementación de C01
+
+Autorización posterior explícita: ejecutar exclusivamente C01 y detenerse antes de C02–C05. Se crearon las tablas `decks` y `deck_entries`, la operación transaccional `save_deck`, RLS y políticas de propiedad, datos sintéticos y 25 pruebas pgTAP. IndexedDB y la caché local permanecen intactos. Implementación: `27dcd97`; evidencia: `agent-runs/C01.md`.
+
+Develop y Testing confirmaron por inspección la correspondencia con los modelos, integridad, restricciones y diseño de seguridad; lint, typecheck, 71 tests y build están verdes. Testing emitió **BLOCKED**, no PASS, porque Docker, Supabase CLI y `psql` no están instalados y no fue posible ejecutar realmente la migración, el seed ni pgTAP. C01 queda implementada, pero su aprobación final requiere repetir Testing sobre una base local desechable. No iniciar C02–C05.

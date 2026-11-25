@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A y B completadas y aprobadas. La autorización más reciente cubrió exclusivamente B03: adaptación definitiva de OCR, IndexedDB y APIs del navegador a Next.js. Sin Supabase, autenticación, rediseño ni publicación; Fase C y posteriores no están autorizadas.
+Fases A y B completadas y aprobadas. La autorización vigente cubre exclusivamente C01: diseño e implementación del esquema de Supabase. C01 está implementada, pero la revisión independiente permanece bloqueada hasta ejecutar migraciones y pruebas SQL en un entorno Supabase local desechable. C02–C05 y fases posteriores no están autorizadas; sin autenticación de interfaz, sustitución de IndexedDB, migración de datos personales ni publicación.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Fases A y B completadas y aprobadas. La autorización más reciente cubrió excl
 | B01 | Completada y aprobada | Testing independiente PASS: instalación limpia, lint, typecheck, 71 tests, build y 8 E2E de producción. Implementación `adf6ef4`; evidencia en `agent-runs/B01.md`. |
 | B02 | Completada y aprobada | Testing independiente PASS tras dos ciclos: lint, typecheck, 71 tests, build y 13 E2E de producción. Implementación `6a9ad63`; evidencia en `agent-runs/B02.md`. |
 | B03 | Completada y aprobada | Testing independiente PASS: lint, typecheck, 71 tests, build y 13 E2E de producción; OCR directo desde `/importar` y recursos locales verificados. Implementación `5158464`; evidencia en `agent-runs/B03.md`. |
+| C01 | Implementada; validación SQL bloqueada | Esquema, RLS, RPC transaccional, seed y 25 pruebas pgTAP en `27dcd97`. Testing: BLOCKED porque no existen Docker, Supabase CLI ni `psql`; controles npm verdes e inspección sin defectos reproducibles. Evidencia en `agent-runs/C01.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -48,3 +49,11 @@ Develop (`/root/b03_develop`) identificó primero la cobertura heredada: B01 ya 
 La única brecha era de evidencia. El E2E existente de OCR ahora comienza directamente en `/importar`, impide red externa, comprueba worker, idioma y WASM bajo `/ocr/` y ejecuta OCR real con `next start`. Testing (`/root/b03_testing`) devolvió PASS independiente: lint y typecheck PASS, 71/71 unitarios, build PASS y 13/13 E2E de producción. Confirmó además que worker e idioma coinciden por SHA-256 con sus fuentes y que los 18/18 artefactos core JS/WASM no presentan discrepancias.
 
 Fase B queda completada y cerrada sin defectos ni bloqueos. Límites: Windows/Edge headless, datos sintéticos y perfiles efímeros, catálogo remoto simulado y sin despliegue real en Vercel. La estructura `public/`, el `postinstall` y las rutas absolutas son razonablemente compatibles con un despliegue futuro, pero no lo certifican. No se accedió a datos personales. Fase C, Supabase y publicación permanecen sin autorización.
+
+## C01 — Esquema inicial de Supabase
+
+Develop (`/root/c01_develop`) implementó `decks`, `deck_entries` y `save_deck` en una migración versionada, con propiedad ligada a `auth.users`, claves compuestas, restricciones, índices, fechas, RLS y privilegios restrictivos. Los IDs textuales, orden, secciones, cantidades, notas, texto fuente, líneas originales, IDs opcionales de carta y fechas cubren los modelos TypeScript, Dexie y backup v1. El guardado completo reemplaza cabecera y entradas en una sola transacción y deriva el propietario de `auth.uid()`. No se modificaron `src/`, IndexedDB, caché ni dependencias.
+
+Testing (`/root/c01_testing`) revisó independientemente `27dcd97` y no encontró defectos estáticos reproducibles críticos, altos o medios. `npm run lint`, `npm run typecheck`, `npm test` (71/71), `npm run build` y `git diff --check` pasaron. Las 25 pruebas pgTAP cubren estructura, conservación, restricciones, RLS, acceso anónimo y cruzado, falsificación de propietario, rollback y cascada.
+
+Resultado de Testing: **BLOCKED**. Docker, Supabase CLI y `psql` no están disponibles; por tanto no se aplicaron realmente la migración y el seed ni se ejecutó `supabase test db`. Para desbloquear: instalar/iniciar Docker y Supabase CLI fuera de este encargo y ejecutar, desde la raíz, `supabase init` (solo mientras falte `supabase/config.toml`), `supabase start`, `supabase db reset`, `supabase test db` y `supabase stop`. Debe usarse solo la base local desechable. No aplicar a remoto ni iniciar C02–C05 hasta nueva autorización y PASS independiente.
