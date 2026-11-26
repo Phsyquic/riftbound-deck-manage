@@ -11,9 +11,9 @@ export function authCookieOptionsFor(
   return {
     httpOnly: true,
     sameSite: "lax",
-    secure:
-      origin?.startsWith("https://") === true ||
-      environment.NODE_ENV === "production",
+    secure: origin
+      ? origin.startsWith("https://")
+      : environment.NODE_ENV === "production",
     path: "/",
   };
 }

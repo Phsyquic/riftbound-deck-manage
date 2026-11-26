@@ -131,7 +131,8 @@ secret keys into Git, issue text, Actions logs or this record.
    comparison; it does not replace or bypass it. A valid explicit
    `NEXT_PUBLIC_APP_URL` remains available as an operator override, but is not
    needed for this Preview. The fixed `http://localhost:5173` fallback is
-   development-only, and cookies remain `Secure` in production.
+   development-only. Without an explicit override, production cookies remain
+   `Secure`; an explicit HTTP override is reserved for local HTTP verification.
 3. Enable Vercel Authentication with Standard Protection before sharing the
    preview URL. Confirm in incognito that an unauthenticated visitor gets the
    Vercel gate and that the evaluator's intended access works. Do not assign or

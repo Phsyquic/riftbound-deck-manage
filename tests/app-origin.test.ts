@@ -68,7 +68,7 @@ describe("application origin", () => {
     expect(resolveAppOrigin({}, { NODE_ENV: "production" })).toBeNull();
   });
 
-  it("sets Secure cookies for explicit HTTPS or production", () => {
+  it("sets Secure cookies for an explicit HTTPS origin", () => {
     expect(
       authCookieOptionsFor({ NEXT_PUBLIC_APP_URL: "https://configured.example" }),
     ).toMatchObject({
@@ -77,15 +77,22 @@ describe("application origin", () => {
       secure: true,
       path: "/",
     });
-    expect(authCookieOptionsFor({ NODE_ENV: "production" }).secure).toBe(true);
   });
 
-  it("does not set Secure for explicit HTTP outside production", () => {
+  it("does not set Secure for an explicit HTTP origin, including production", () => {
     expect(
       authCookieOptionsFor({
         NEXT_PUBLIC_APP_URL: "http://localhost:5173",
-        NODE_ENV: "development",
+        NODE_ENV: "production",
       }).secure,
     ).toBe(false);
+  });
+
+  it("sets Secure in production when no valid explicit origin exists", () => {
+    expect(authCookieOptionsFor({ NODE_ENV: "production" }).secure).toBe(true);
+  });
+
+  it("does not set Secure in development when no explicit origin exists", () => {
+    expect(authCookieOptionsFor({ NODE_ENV: "development" }).secure).toBe(false);
   });
 });
