@@ -1,4 +1,5 @@
 import { db } from "./database";
+import { CARD_PROVIDER_ENABLED } from "../config/card-provider";
 
 export interface LoadedImage {
   blob: Blob;
@@ -32,6 +33,10 @@ function schedule<T>(work: () => Promise<T>): Promise<T> {
 async function load(url: string, printingId?: string): Promise<LoadedImage> {
   const stored = await db.images.get(url).catch(() => undefined);
   if (stored) return { blob: stored.blob, cached: true };
+  if (!CARD_PROVIDER_ENABLED)
+    throw new Error(
+      "El proveedor de cartas está desactivado; no se descargarán imágenes nuevas.",
+    );
   return schedule(async () => {
     if (new URL(url).protocol !== "https:")
       throw new Error("URL de imagen no admitida.");

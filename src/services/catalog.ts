@@ -1,5 +1,6 @@
 import { db } from "./database";
 import type { Card } from "../models/types";
+import { CARD_PROVIDER_ENABLED } from "../config/card-provider";
 export const CATALOG_URL = "/api/catalog";
 function imageUrl(value: unknown): string | undefined {
   if (typeof value !== "string") return;
@@ -72,6 +73,10 @@ export function decodeCatalog(value: unknown): Card[] {
 export async function refreshCatalog(
   options: { includeImages?: boolean } = {},
 ): Promise<number> {
+  if (!CARD_PROVIDER_ENABLED)
+    throw new Error(
+      "El proveedor de cartas está desactivado. Tu catálogo local no se modificará.",
+    );
   const meta = await db.meta.get("catalog");
   const upgradingImages = options.includeImages && meta?.imageVersion !== 1;
   if (

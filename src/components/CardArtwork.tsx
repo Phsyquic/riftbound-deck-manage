@@ -2,6 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import type { Card } from "../models/types";
 import { loadCardImage } from "../services/images";
+import { CARD_PROVIDER_ENABLED } from "../config/card-provider";
+
+export function onlineArtworkFallback(
+  imageUrl: string,
+  providerEnabled = CARD_PROVIDER_ENABLED,
+): { source: string; status: string } {
+  return providerEnabled
+    ? {
+        source: imageUrl,
+        status: "Imagen online · no guardada sin conexión",
+      }
+    : {
+        source: "",
+        status: "Proveedor de imágenes desactivado · solo caché local",
+      };
+}
 
 export function CardArtwork({ card, name }: { card?: Card; name: string }) {
   const container = useRef<HTMLDivElement>(null);
@@ -40,10 +56,12 @@ export function CardArtwork({ card, name }: { card?: Card; name: string }) {
       })
       .catch(() => {
         if (disposed) return;
-        // Some providers allow <img> but not CORS downloads. Still show the card,
-        // explicitly indicating that it has not been stored for offline use.
-        setSource(card.imageUrl!);
-        setStatus("Imagen online · no guardada sin conexión");
+        // Keep the direct <img> fallback only while the provider is enabled.
+        // Withdrawing the provider must never turn a failed bounded download
+        // into an untracked browser request to the original remote URL.
+        const fallback = onlineArtworkFallback(card.imageUrl!);
+        setSource(fallback.source);
+        setStatus(fallback.status);
       });
     return () => {
       disposed = true;

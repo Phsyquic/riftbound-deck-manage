@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. De D03 solo está autorizado el saneamiento local previo a publicación. GitHub, recursos remotos, despliegue, contrataciones y fases E/F siguen prohibidos. D03 no está completada.
+Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. D03 tiene aprobados el saneamiento y la preparación local para entrega; GitHub, Actions, Supabase remoto, Vercel y la verificación desplegada están autorizados pero pendientes de autenticación y ejecución. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. D03 no está completada y E/F no están autorizadas.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | C05 | Completada y aprobada | Testing independiente PASS: 90/90 unitarios, 18/18 E2E locales autenticados, 13/13 E2E locales y 49/49 pgTAP. Implementación `8d8e542`; evidencia en `agent-runs/C05.md`. |
 | D01 | Completada y aprobada | Testing PASS tras dos ciclos: build real, Chromium administrado, 90/90 unitarios, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 locales con 5 omisiones. Implementación `0b644e5`; corrección `b6d2a4d`; evidencia en `agent-runs/D01.md`. |
 | D02 | Completada y aprobada | Testing PASS independiente desde copia aislada: documentación, enlaces, seguridad y batería completa verificados. Implementación `a189441`; evidencia en `agent-runs/D02.md`. |
-| D03 | Saneamiento local validado; no completada | Testing independiente PASS tras cuatro ciclos: historial 28/28, 95 unitarios, 49 pgTAP y ambas matrices E2E. Publicación bloqueada por falta de licencia escrita o clave Riot específica verificada. Evidencia en `agent-runs/D03.md`. |
+| D03 | Preparación local validada; ejecución remota pendiente | Saneamiento aprobado y continuación con Testing PASS tras corregir un fallback remoto: 97 unitarios, lint, typecheck, builds habilitado/deshabilitado, 503 `no-store` y cero solicitudes externas al retirar el proveedor. Runbook gratuito y estado legal pendiente documentados. GitHub/Actions, Supabase, Vercel y matriz desplegada requieren autenticación. Evidencia en `agent-runs/D03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -152,3 +152,25 @@ La regresión acumulada quedó verde: lint, typecheck, build, 95/95 unitarios,
 Supabase esperadas. El saneamiento local queda validado, pero D03 no está
 completada: no hubo publicación, despliegue ni recursos remotos, y el bloqueo
 legal permanece.
+
+## D03 — continuación para entrega técnica
+
+El 2026-11-26 se autorizó continuar D03 con la aplicación Riftbound real, sin
+modalidad genérica ni catálogo ficticio. Develop preparó un interruptor de
+build reversible que conserva el proveedor por defecto y, al desactivarlo,
+bloquea catálogo e imágenes nuevas sin borrar mazos ni caché IndexedDB. También
+actualizó el estado legal pendiente y el runbook ordenado para GitHub Free,
+Actions, Supabase Free y una preview Vercel Hobby con Standard Protection.
+
+Testing detectó primero un fallback `<img>` que aún solicitaba una imagen
+remota con el proveedor apagado. Develop condicionó ese fallback y añadió la
+regresión; Testing repitió Chromium y emitió **PASS** en el segundo ciclo: cero
+solicitudes externas, placeholder para imágenes no cacheadas, blob local para
+las cacheadas, comportamiento online preservado, 97/97 unitarios, lint,
+typecheck, builds en ambos estados y rutas 503 `no-store`.
+
+Este PASS aprueba la preparación local, no completa D03. No se ha creado ni
+publicado todavía ningún repositorio, proyecto Supabase o despliegue Vercel, y
+no se declara CI remoto verde. Esas operaciones requieren las autenticaciones
+del propietario. La autorización de Riot sigue pendiente; un futuro PASS
+técnico no implica aprobación legal. E/F no se han iniciado.

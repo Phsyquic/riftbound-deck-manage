@@ -5,6 +5,13 @@ const BULK_MAX_BYTES = 8 * 1024 * 1024;
 const DETAIL_MAX_BYTES = 512 * 1024;
 const REQUESTS_PER_MINUTE = 60;
 
+export function cardProviderDisabledResponse(): Response {
+  return Response.json(
+    { error: "El proveedor de cartas está desactivado." },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 interface RateWindow {
   minuteCount: number;
   minuteStartedAt: number;

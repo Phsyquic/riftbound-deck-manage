@@ -43,6 +43,7 @@ import type { Backup, Deck } from "./models/types";
 import { ImportPanel } from "./components/ImportPanel";
 import { DeckEditor } from "./components/DeckEditor";
 import { DeckViewer } from "./components/DeckViewer";
+import { CARD_PROVIDER_ENABLED } from "./config/card-provider";
 import { DeckCard } from "./components/DeckCard";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { LocalTransferPanel } from "./components/LocalTransferPanel";
@@ -565,19 +566,26 @@ export default function App() {
             <div className="catalog-banner">
               <Database size={24} />
               <div>
-                <strong>Primero, conecta tus cartas.</strong>
+                <strong>
+                  {CARD_PROVIDER_ENABLED
+                    ? "Primero, conecta tus cartas."
+                    : "Proveedor de cartas desactivado."}
+                </strong>
                 <p>
-                  Descarga el catálogo de RiftHunt una vez para reconocer
-                  nombres sin conexión.
+                  {CARD_PROVIDER_ENABLED
+                    ? "Descarga el catálogo de RiftHunt una vez para reconocer nombres sin conexión."
+                    : "No se descargarán cartas ni imágenes nuevas. Las colecciones y copias locales existentes se conservan."}
                 </p>
               </div>
-              <button
-                disabled={catalogBusy}
-                onClick={() => void updateCatalog()}
-              >
-                <Download size={16} />
-                {catalogBusy ? "Descargando…" : "Descargar catálogo"}
-              </button>
+              {CARD_PROVIDER_ENABLED && (
+                <button
+                  disabled={catalogBusy}
+                  onClick={() => void updateCatalog()}
+                >
+                  <Download size={16} />
+                  {catalogBusy ? "Descargando…" : "Descargar catálogo"}
+                </button>
+              )}
             </div>
           )}
           {view === "library" && decks === undefined && !dbError && (
@@ -772,6 +780,7 @@ export default function App() {
               onRefreshCatalog={() => void updateCatalog(true)}
               catalogBusy={catalogBusy}
               needsImageCatalog={meta?.imageVersion !== 1}
+              cardProviderEnabled={CARD_PROVIDER_ENABLED}
             />
           )}
           {view === "editor" && selectedDeck && cards !== undefined && (
@@ -823,19 +832,22 @@ export default function App() {
                     : "Todavía no has descargado el catálogo."}
                 </p>
                 <button
-                  disabled={catalogBusy}
+                  disabled={catalogBusy || !CARD_PROVIDER_ENABLED}
                   onClick={() => void updateCatalog()}
                 >
                   <RefreshCw size={17} />
                   {catalogBusy
                     ? "Descargando…"
+                    : !CARD_PROVIDER_ENABLED
+                      ? "Proveedor desactivado"
                     : meta
                       ? "Actualizar catálogo"
                       : "Descargar catálogo"}
                 </button>
                 <p className="hint">
-                  Máximo una descarga cada 24 horas. Las ilustraciones se
-                  guardan por separado al abrir la vista visual de un mazo.
+                  {CARD_PROVIDER_ENABLED
+                    ? "Máximo una descarga cada 24 horas. Las ilustraciones se guardan por separado al abrir la vista visual de un mazo."
+                    : "No se realizan solicitudes nuevas. El catálogo y las imágenes ya guardados permanecen en este navegador."}
                 </p>
                 <a
                   href="https://rifthunt.com/api/"

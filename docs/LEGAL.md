@@ -19,9 +19,12 @@ authorization. The Riftbound policy also requires products serving players to
 be registered even if they do not use an official documented API, and says
 Riftbound cards/assets may only come from the Riot API.
 
-This project has no verified written Riot license or app-specific Riot API key.
-It must therefore not be published with Riot card data, text or art. Adding the
-required fan-project notice does not itself provide a license or approval.
+Authorization remains pending: this project has no verified written Riot
+license or app-specific Riot API key. Riot has not approved this application.
+The technical readiness of a build, CI run or deployment is separate from its
+legal authorization; passing the Speed Paradigm assessment does not supply a
+license. Adding the required fan-project notice does not itself provide a
+license or approval.
 
 Sources checked:
 
@@ -50,19 +53,24 @@ reachable project URL or contact must be added before any future authorized
 public use; this local task does not invent or publish contact details.
 
 RiftHunt permits the API access pattern, but that permission does not satisfy
-Riot's separate license/key and asset-source requirements. Publication remains
-blocked.
+Riot's separate license/key and asset-source requirements. Any deployment
+before Riot responds retains that acknowledged legal and terms risk and must
+not be described as authorized by Riot.
 
 Source checked: <https://rifthunt.com/terms/> (effective 2026-10-23).
 
-## Synthetic demonstration alternative
+## Provider withdrawal switch
 
-If Riot authorization cannot be verified, a publishable technical demo can
-replace all card names, rules text, identifiers and artwork with an original
-synthetic catalogue and synthetic images. The existing catalogue decoding,
-search, parser, deck CRUD, OCR, IndexedDB cache, Supabase isolation and E2E
-flows can be exercised against that fixture. This alternative is documented
-only; implementing it or changing the product name requires separate scope.
+The application remains the original Riftbound tool; it does not include a
+generic mode or fictional catalogue. If Riot requests removal of its resources,
+set `NEXT_PUBLIC_CARD_PROVIDER_ENABLED=false` in every Vercel environment and
+redeploy. Both fixed server routes then return a non-cacheable 503 without
+contacting RiftHunt, and the browser prevents new catalogue or image downloads.
+Unknown non-empty values fail closed. Existing IndexedDB decks, catalogue and
+image cache remain on each user's device and are not erased remotely; users
+must clear site data themselves if removal of those local copies is required.
+Re-enabling requires the explicit value `true` (or removing the variable) and a
+new deployment. Operational steps are in [D03 delivery](D03_DELIVERY.md).
 
 ## OCR
 

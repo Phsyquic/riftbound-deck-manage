@@ -151,8 +151,9 @@ Unknown synthetic cards remain reviewable rather than being silently replaced; t
 
 ## Limitations and roadmap
 
-- No GitHub publication, Vercel deployment, remote Supabase project/account, public URL, or remote CI run exists. D03 local sanitation is in progress, but all remote actions remain prohibited.
-- Publication with Riot card data, text or art is blocked until a written Riot license or app-specific Riot API key is verified. RiftHunt API permission does not replace Riot authorization.
+- No GitHub publication, Vercel deployment, remote Supabase project/account, public URL, or remote CI run exists yet. D03 remote actions require the owner's authenticated authorization and remain pending.
+- Riot authorization is still pending: no written license, app-specific Riot API key or Riot approval has been verified. A technically successful assessment deployment does not change that status, and RiftHunt API permission does not replace Riot authorization.
+- If removal is requested, `NEXT_PUBLIC_CARD_PROVIDER_ENABLED=false` plus a redeploy fails closed for new catalogue and image requests while preserving local decks; see the [D03 delivery runbook](docs/D03_DELIVERY.md).
 - Remote availability is unverified; Supabase flows currently use the local stack.
 - There is no bidirectional/offline sync. Transfer is explicit, selective, one-way, and non-destructive.
 - There is no complete sourced competitive-legality validator.

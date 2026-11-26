@@ -17,7 +17,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C05 | Vinculación, transferencia y migración de datos | Completada y aprobada; Testing PASS, implementación `8d8e542` |
 | D01 | E2E contra build de producción y automatización CI | Completada y aprobada; Testing PASS, implementación `0b644e5`, corrección `b6d2a4d` |
 | D02 | README, arquitectura, demo y evidencia de agentes | Completada y aprobada; Testing PASS, implementación `a189441` |
-| D03 | Publicación y verificación remota | Saneamiento local autorizado; publicación/despliegue prohibidos; no completada |
+| D03 | Publicación y verificación remota | Saneamiento y preparación local aprobados; ejecución remota autenticada pendiente; no completada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
 
@@ -123,3 +123,12 @@ Testing independiente emitió **PASS** tras cuatro ciclos: correspondencia
 13 E2E locales con cinco omisiones esperadas. El saneamiento local está
 validado, pero D03 permanece no completada y no autoriza publicación,
 despliegue ni recursos remotos.
+
+Autorización posterior del 2026-11-26: continuar D03 para la entrega técnica
+manteniendo la aplicación Riftbound real y la autorización de Riot como estado
+legal pendiente. La preparación local del interruptor reversible del proveedor,
+el runbook de servicios gratuitos y la opción de preview restringido obtuvo
+Testing **PASS** en el segundo ciclo (97 unitarios, lint, typecheck, ambos
+builds, 503 no cacheable y cero solicitudes remotas con el proveedor apagado).
+GitHub/Actions, Supabase remoto, Vercel y la matriz desplegada siguen pendientes
+de autenticación y ejecución; D03 no está completada y E/F no se inician.

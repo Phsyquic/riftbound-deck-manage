@@ -79,6 +79,7 @@ export function DeckViewer({
   onRefreshCatalog,
   catalogBusy,
   needsImageCatalog,
+  cardProviderEnabled,
 }: {
   deck: Deck;
   cards: Card[];
@@ -87,6 +88,7 @@ export function DeckViewer({
   onRefreshCatalog: () => void;
   catalogBusy: boolean;
   needsImageCatalog: boolean;
+  cardProviderEnabled: boolean;
 }) {
   const [mode, setMode] = useState<"visual" | "text">("visual");
   const [selected, setSelected] = useState<DeckEntry | null>(null);
@@ -184,7 +186,7 @@ export function DeckViewer({
       )}
       {mode === "visual" ? (
         <>
-          {needsImageCatalog && (
+          {needsImageCatalog && cardProviderEnabled && (
             <div className="catalog-banner">
               <RefreshCw size={23} />
               <div>
@@ -205,12 +207,16 @@ export function DeckViewer({
               guardan en este navegador.
             </p>
             <button
-              disabled={downloading || !imageCards.length}
+              disabled={
+                downloading || !imageCards.length || !cardProviderEnabled
+              }
               onClick={() => void saveImages()}
             >
               <HardDrive size={16} />
               {downloading
                 ? "Guardando imágenes…"
+                : !cardProviderEnabled
+                  ? "Proveedor de imágenes desactivado"
                 : "Guardar imágenes sin conexión"}
             </button>
           </div>
