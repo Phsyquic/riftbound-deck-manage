@@ -19,7 +19,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | C05 | Completada y aprobada | Testing independiente PASS: 90/90 unitarios, 18/18 E2E locales autenticados, 13/13 E2E locales y 49/49 pgTAP. Implementación `8d8e542`; evidencia en `agent-runs/C05.md`. |
 | D01 | Completada y aprobada | Testing PASS tras dos ciclos: build real, Chromium administrado, 90/90 unitarios, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 locales con 5 omisiones. Implementación `0b644e5`; corrección `b6d2a4d`; evidencia en `agent-runs/D01.md`. |
 | D02 | Completada y aprobada | Testing PASS independiente desde copia aislada: documentación, enlaces, seguridad y batería completa verificados. Implementación `a189441`; evidencia en `agent-runs/D02.md`. |
-| D03 | En curso; saneamiento local | Testing ciclo 3 detectó tres snapshots históricos corruptos durante la primera reescritura. Reconstrucción completa desde el espejo original y auditoría 28/28 en curso. Publicación bloqueada por falta de licencia escrita o clave Riot específica verificada. Evidencia en `agent-runs/D03.md`. |
+| D03 | Saneamiento local validado; no completada | Testing independiente PASS tras cuatro ciclos: historial 28/28, 95 unitarios, 49 pgTAP y ambas matrices E2E. Publicación bloqueada por falta de licencia escrita o clave Riot específica verificada. Evidencia en `agent-runs/D03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -138,5 +138,17 @@ Testing detectó en el ciclo 3 tres snapshots históricos corruptos por dos
 reescrituras concurrentes que compartieron índice temporal. Develop preservó
 el estado D03 en un bundle privado verificado y reconstruyó los 28 commits
 desde el espejo original con índices exclusivos; la auditoría previa al cambio
-de `main` aceptó 33/33 árboles y metadatos. La revalidación independiente sigue
-pendiente y el bloqueo legal permanece.
+de `main` aceptó 33/33 árboles y metadatos.
+
+Testing emitió **PASS** final tras cuatro ciclos. Comparó 28/28 commits contra
+el espejo privado (2.341 archivos y 275 transformaciones autorizadas), sin
+discrepancias de contenido, padres, secuencia, autoría, fechas o mensajes.
+También verificó 20/20 recursos OCR, 97 referencias documentales, límites y
+caché del catálogo, ausencia de proxy abierto, una única `main`, cero remotos,
+`fsck`, árbol limpio y ausencia de PII, secretos u objetos originales.
+
+La regresión acumulada quedó verde: lint, typecheck, build, 95/95 unitarios,
+49/49 pgTAP, 18/18 E2E autenticados y 13/13 E2E locales con cinco omisiones
+Supabase esperadas. El saneamiento local queda validado, pero D03 no está
+completada: no hubo publicación, despliegue ni recursos remotos, y el bloqueo
+legal permanece.

@@ -117,3 +117,9 @@ clave API específica y registro para una aplicación Riftbound. RiftHunt permit
 su API sin clave bajo límites y caché, pero no concede derechos sobre cartas,
 texto o arte de Riot. La publicación con esos recursos permanece bloqueada.
 Estado y fuentes: `LEGAL.md`. OCR y licencias: `../THIRD_PARTY_NOTICES.md`.
+
+Testing independiente emitió **PASS** tras cuatro ciclos: correspondencia
+28/28 contra el espejo privado, 95 unitarios, 49 pgTAP, 18 E2E autenticados y
+13 E2E locales con cinco omisiones esperadas. El saneamiento local está
+validado, pero D03 permanece no completada y no autoriza publicación,
+despliegue ni recursos remotos.
