@@ -105,30 +105,41 @@ secret keys into Git, issue text, Actions logs or this record.
 
 ### 3. Vercel protected preview
 
-1. Import only the private GitHub repository into a Hobby project. Keep the
-   framework preset as Next.js and the repository root unchanged.
-2. Add these non-secret values to Preview (and Production only if a later,
-   explicit public-production decision is made):
+1. Create and link the Hobby project without connecting Git or triggering a
+   production deployment. Keep the framework preset as Next.js and the
+   repository root unchanged. Deploy the exact CI-green commit from an isolated
+   clean worktree when Git import would create an unwanted production deploy.
+2. Add these non-secret values to Preview only:
 
    ```text
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
-   NEXT_PUBLIC_APP_URL=https://<exact deployed hostname>
    NEXT_PUBLIC_CARD_PROVIDER_ENABLED=true
    ```
 
    Public variables are embedded in the browser bundle. Do not add database
-   passwords, `service_role`, JWT secrets or access tokens. Because the provider
-   flag and app URL are build-time values, every change requires redeployment.
-   If the exact stable preview hostname is not known initially, make the first
-   deployment without sharing it, set the resulting hostname in Vercel and
-   Supabase Auth, then redeploy before verification.
+   passwords, `service_role`, JWT secrets or access tokens. The provider flag is
+   a build-time value, so changing it requires redeployment.
+
+   Do not configure an application-URL variable for Preview. Registration and
+   recovery Server Actions derive their callback origin from the same incoming
+   request: the application accepts only an HTTP(S) `Origin` whose normalized
+   hostname and port exactly match `x-forwarded-host` (or `host` when the
+   forwarded header is absent). Lists, credentials, control characters,
+   unsupported protocols and mismatches are rejected before Supabase is called.
+   This application check complements Next.js Server Actions' built-in CSRF
+   comparison; it does not replace or bypass it. A valid explicit
+   `NEXT_PUBLIC_APP_URL` remains available as an operator override, but is not
+   needed for this Preview. The fixed `http://localhost:5173` fallback is
+   development-only, and cookies remain `Secure` in production.
 3. Enable Vercel Authentication with Standard Protection before sharing the
    preview URL. Confirm in incognito that an unauthenticated visitor gets the
    Vercel gate and that the evaluator's intended access works. Do not assign or
    share the production domain for this restricted-demo option.
-4. Deploy the exact CI-green commit. Record the immutable deployment URL and
-   commit SHA, then execute the verification matrix below.
+4. Deploy the exact CI-green commit once as Preview, never with `--prod`.
+   Record the immutable deployment URL and commit SHA, then configure Supabase
+   Auth Site URL/redirects to that exact protected hostname before executing the
+   authenticated verification matrix below.
 
 ## Deployed verification and evidence
 

@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { resolveAppOrigin } from "../../lib/app-origin";
 import { createClient } from "../../lib/supabase/server";
 
 export type AuthFormState = { message: string; ok?: boolean };
@@ -22,23 +24,17 @@ function credentials(
   return { email, password };
 }
 
-function appOrigin() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (configured) {
-    try {
-      const url = new URL(configured);
-      if (url.protocol === "http:" || url.protocol === "https:") {
-        return url.origin;
-      }
-    } catch {
-      // Fall through to the fixed local development origin.
-    }
-  }
-  return "http://localhost:5173";
-}
-
 async function configuredClient() {
   return createClient();
+}
+
+async function requestAppOrigin(): Promise<string | null> {
+  const requestHeaders = await headers();
+  return resolveAppOrigin({
+    origin: requestHeaders.get("origin"),
+    forwardedHost: requestHeaders.get("x-forwarded-host"),
+    host: requestHeaders.get("host"),
+  });
 }
 
 export async function signUp(
@@ -47,13 +43,19 @@ export async function signUp(
 ): Promise<AuthFormState> {
   const parsed = credentials(formData);
   if ("error" in parsed) return { message: parsed.error };
+  const appOrigin = await requestAppOrigin();
+  if (!appOrigin) {
+    return { message: "No se pudo validar el origen de la solicitud." };
+  }
   const supabase = await configuredClient();
   if (!supabase) return { message: "La autenticación local no está configurada." };
 
   const { error } = await supabase.auth.signUp({
     email: parsed.email,
     password: parsed.password,
-    options: { emailRedirectTo: `${appOrigin()}/auth/confirm?next=/cuenta` },
+    options: {
+      emailRedirectTo: `${appOrigin}/auth/confirm?next=/cuenta`,
+    },
   });
   if (error) {
     return {
@@ -106,11 +108,15 @@ export async function requestPasswordReset(
   if (!EMAIL_PATTERN.test(email)) {
     return { message: "Introduce una dirección de correo válida." };
   }
+  const appOrigin = await requestAppOrigin();
+  if (!appOrigin) {
+    return { message: "No se pudo validar el origen de la solicitud." };
+  }
   const supabase = await configuredClient();
   if (!supabase) return { message: "La autenticación local no está configurada." };
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${appOrigin()}/auth/confirm?next=/cuenta/restablecer`,
+    redirectTo: `${appOrigin}/auth/confirm?next=/cuenta/restablecer`,
   });
   if (error) {
     return { message: "No se pudo solicitar el restablecimiento. Inténtalo más tarde." };
