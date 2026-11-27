@@ -30,7 +30,8 @@ export function filterAndSortDecks(
     .sort((left, right) =>
       sort === "name"
         ? left.name.localeCompare(right.name, "es")
-        : right.updatedAt.localeCompare(left.updatedAt),
+        : Date.parse(right.updatedAt) - Date.parse(left.updatedAt) ||
+          right.id.localeCompare(left.id),
     );
 }
 

@@ -1,5 +1,6 @@
 export const DECK_LIMITS = {
   requestBodyBytes: 25 * 1024 * 1024,
+  backupBytes: 25 * 1024 * 1024,
   importDecks: 1_000,
   entriesPerDeck: 500,
   idBytes: 200,

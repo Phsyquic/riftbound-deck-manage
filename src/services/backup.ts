@@ -5,16 +5,15 @@ import {
   type Deck,
 } from "../models/types";
 import type { DeckRepository } from "./deck-repository";
-import { parseDeck } from "./deck-validation";
+import { normalizedDate, parseDeck } from "./deck-validation";
 import { localDeckRepository } from "./decks";
-import { DECK_LIMITS } from "./deck-limits";
+import { DECK_LIMITS, isUtf8Within } from "./deck-limits";
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-function validDate(value: unknown): value is string {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
-}
 export function parseBackup(text: string): Backup {
+  if (!isUtf8Within(text, DECK_LIMITS.backupBytes))
+    throw new Error("La copia supera el tamaÃ±o mÃ¡ximo permitido.");
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -25,7 +24,7 @@ export function parseBackup(text: string): Backup {
     !isRecord(data) ||
     data.format !== "riftbound-deck-manager" ||
     data.version !== 1 ||
-    !validDate(data.exportedAt) ||
+    !normalizedDate(data.exportedAt) ||
     !Array.isArray(data.decks) ||
     data.decks.length > DECK_LIMITS.importDecks
   )
@@ -33,15 +32,21 @@ export function parseBackup(text: string): Backup {
       "Copia incompatible: se requiere el formato Riftbound Deck Manager, versión 1.",
     );
   const ids = new Set<string>();
-  for (const candidate of data.decks) {
+  const decks = data.decks.map((candidate) => {
     const deck = parseDeck(candidate);
     if (ids.has(deck.id))
       throw new Error(
         "La copia contiene un mazo inválido o identificadores duplicados. No se ha importado nada.",
       );
     ids.add(deck.id);
-  }
-  return data as unknown as Backup;
+    return deck;
+  });
+  return {
+    format: "riftbound-deck-manager",
+    version: 1,
+    exportedAt: normalizedDate(data.exportedAt)!,
+    decks,
+  };
 }
 export async function importBackup(
   backup: Backup,
@@ -54,12 +59,12 @@ export async function importBackup(
 export async function exportBackup(
   repository: DeckRepository = localDeckRepository,
 ): Promise<void> {
-  const backup: Backup = {
+  const backup = parseBackup(JSON.stringify({
     format: "riftbound-deck-manager",
     version: 1,
     exportedAt: new Date().toISOString(),
     decks: await repository.exportDecks(),
-  };
+  }));
   download(
     JSON.stringify(backup, null, 2),
     `riftbound-backup-${new Date().toISOString().slice(0, 10)}.json`,

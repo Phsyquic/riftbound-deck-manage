@@ -10,8 +10,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isDate(value: unknown): value is string {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
+export function normalizedDate(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.trim().length === 0) return;
+  const calendar = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(value);
+  if (!calendar) return;
+  const year = Number(calendar[1]);
+  const month = Number(calendar[2]);
+  const day = Number(calendar[3]);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    calendarDate.getUTCFullYear() !== year ||
+    calendarDate.getUTCMonth() !== month - 1 ||
+    calendarDate.getUTCDate() !== day
+  )
+    return;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined;
 }
 
 function parseEntry(value: unknown, ids: Set<string>): DeckEntry {
@@ -49,6 +63,8 @@ function parseEntry(value: unknown, ids: Set<string>): DeckEntry {
 }
 
 export function parseDeck(value: unknown): Deck {
+  const createdAt = normalizedDate(isRecord(value) ? value.createdAt : undefined);
+  const updatedAt = normalizedDate(isRecord(value) ? value.updatedAt : undefined);
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
@@ -63,8 +79,8 @@ export function parseDeck(value: unknown): Deck {
     !isUtf8Within(value.notes, DECK_LIMITS.notesBytes) ||
     typeof value.sourceText !== "string" ||
     !isUtf8Within(value.sourceText, DECK_LIMITS.sourceTextBytes) ||
-    !isDate(value.createdAt) ||
-    !isDate(value.updatedAt) ||
+    !createdAt ||
+    !updatedAt ||
     !Array.isArray(value.entries) ||
     value.entries.length > DECK_LIMITS.entriesPerDeck
   ) {
@@ -77,8 +93,8 @@ export function parseDeck(value: unknown): Deck {
     name: value.name,
     legend: value.legend,
     notes: value.notes,
-    createdAt: value.createdAt,
-    updatedAt: value.updatedAt,
+    createdAt,
+    updatedAt,
     entries: value.entries.map((entry) => parseEntry(entry, entryIds)),
     sourceText: value.sourceText,
   };

@@ -1,12 +1,13 @@
 import type { Card, DeckEntry, Section } from "../models/types";
 import { exactCard, normalizeName } from "./catalog";
-const headers: Record<string, Section> = {
+const headers: Record<string, Section> = Object.assign(Object.create(null), {
   legend: "legend",
   legends: "legend",
   leyenda: "legend",
   champion: "champion",
   champions: "champion",
   campeon: "champion",
+  campeón: "champion",
   "chosen champion": "champion",
   "main deck": "main",
   maindeck: "main",
@@ -25,7 +26,7 @@ const headers: Record<string, Section> = {
   sideboard: "sideboard",
   side: "sideboard",
   banquillo: "sideboard",
-};
+});
 // Remove presentation markup before interpreting headers or quantities, while
 // retaining the untouched source line on each entry for the review screen.
 function plainDecklistLine(line: string): string {
@@ -40,13 +41,17 @@ function plainDecklistLine(line: string): string {
     .replace(/^([*_])(\d+\s*[x×]?)\1/i, "$2")
     .trim();
 }
+
+function displayName(value: string): string {
+  return value.normalize("NFKC").replace(/\s+/g, " ").trim();
+}
 export function sectionHeader(line: string): Section | undefined {
   const key = normalizeName(plainDecklistLine(line))
     .replace(/^[#\s[-]+/, "")
     .replace(/\]/g, "")
     .replace(/\s*\(?\d+\)?\s*:?$/, "")
     .replace(/[:\s-]+$/, "");
-  return headers[key];
+  return Object.hasOwn(headers, key) ? headers[key] : undefined;
 }
 function cardLine(content: string) {
   const prefix =
@@ -60,6 +65,12 @@ function cardLine(content: string) {
   };
 }
 const standaloneQuantity = /^(\d+)\s*[x×]?$/i;
+const MAX_ENTRY_QUANTITY = 999;
+
+function validQuantity(quantity: number, name: string) {
+  return Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= MAX_ENTRY_QUANTITY && name.length > 0;
+}
+
 export function parseDecklist(text: string, cards: Card[]): DeckEntry[] {
   let section: Section = "main";
   let explicit = false;
@@ -99,7 +110,16 @@ export function parseDecklist(text: string, cards: Card[]): DeckEntry[] {
         index = nextIndex;
       }
     }
-    const { quantity, name } = cardLine(content);
+    const parsed = cardLine(content);
+    // A DeckEntry must always be persistable. Keep malformed quantities in the
+    // reviewable name/original instead of producing an entry that no repository
+    // can save.
+    const name = displayName(
+      validQuantity(parsed.quantity, parsed.name) ? parsed.name : content,
+    );
+    const quantity = validQuantity(parsed.quantity, parsed.name)
+      ? parsed.quantity
+      : 1;
     const card = exactCard(name, cards);
     let inferred = section;
     if (!explicit && card) {
@@ -111,7 +131,7 @@ export function parseDecklist(text: string, cards: Card[]): DeckEntry[] {
       id: crypto.randomUUID(),
       section: inferred,
       quantity,
-      name,
+      name: card?.name ?? name,
       cardId: card?.id,
       original,
     });

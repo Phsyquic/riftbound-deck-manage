@@ -118,7 +118,7 @@ describe("listas copiadas con Markdown", () => {
     expect(entries.map((e) => [e.name, e.quantity])).toEqual([
       ["Call to Glory", 3],
       ["Carta desconocida", 1],
-      ["Call to Glory", 0],
+      ["0xCall to Glory", 1],
     ]);
     expect(entries[1].cardId).toBeUndefined();
   });
@@ -207,7 +207,29 @@ describe("cantidades y nombres en líneas separadas del portapapeles", () => {
   });
   it("no convierte una cantidad cero separada en una unidad", () => {
     expect(parseDecklist("0x\nCall to Glory", cards)).toMatchObject([
-      { name: "Call to Glory", quantity: 0 },
+      { name: "0 Call to Glory", quantity: 1, original: "0x\nCall to Glory" },
     ]);
+  });
+
+  it("preserva cantidades fuera de rango sin crear entradas no persistibles", () => {
+    const entries = parseDecklist("0x Call to Glory\n1000 Call to Glory", cards);
+    expect(entries.map(({ quantity, name, cardId }) => [quantity, name, cardId])).toEqual([
+      [1, "0x Call to Glory", undefined],
+      [1, "1000 Call to Glory", undefined],
+    ]);
+  });
+
+  it("no interpreta propiedades heredadas como secciones y reconoce Campeón", () => {
+    expect(sectionHeader("constructor")).toBeUndefined();
+    expect(sectionHeader("## Campeón")).toBe("champion");
+  });
+
+  it("normaliza espacios unicode y conserva el original para revisión", () => {
+    const line = "3×\u00a0Get\u00a0Excited!";
+    expect(parseDecklist(line, cards)[0]).toMatchObject({
+      quantity: 3,
+      name: "Get Excited!",
+      original: line,
+    });
   });
 });

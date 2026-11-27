@@ -9,6 +9,7 @@ import { parseDecklist, sectionHeader } from "../src/services/parser";
 import { deckToText, importBackup, parseBackup } from "../src/services/backup";
 import { db } from "../src/services/database";
 import { deckRepository, emptyDeck } from "../src/services/decks";
+import { parseDeck } from "../src/services/deck-validation";
 import { SECTIONS, type Backup, type Card } from "../src/models/types";
 const cards: Card[] = [
   {
@@ -104,7 +105,7 @@ describe("importación y revisión", () => {
       cards,
     );
     expect(entries).toHaveLength(3);
-    expect(entries[0].quantity).toBe(0);
+    expect(entries[0]).toMatchObject({ name: "0 Get Excited!", quantity: 1 });
     expect(entries[2].cardId).toBeUndefined();
   });
   it("infiere tipos sin encabezado y respeta sideboard explícito", () => {
@@ -209,6 +210,33 @@ describe("persistencia y copias JSON", () => {
   it("rechaza ids duplicados en una copia", () => {
     const backup = makeBackup();
     backup.decks.push(backup.decks[0]);
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow();
+  });
+  it("normaliza fechas de backups y mazos para ordenación cronológica", () => {
+    const backup = makeBackup();
+    backup.exportedAt = "2026-01-01T01:00:00+01:00";
+    backup.decks[0].createdAt = "2026-01-01T01:00:00+01:00";
+    backup.decks[0].updatedAt = "2025-12-31T19:00:00-05:00";
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.exportedAt).toBe("2026-01-01T00:00:00.000Z");
+    expect(parsed.decks[0].createdAt).toBe("2026-01-01T00:00:00.000Z");
+    expect(parsed.decks[0].updatedAt).toBe("2026-01-01T00:00:00.000Z");
+    expect(parseDeck(parsed.decks[0])).toEqual(parsed.decks[0]);
+  });
+  it("rechaza copias que exceden el límite explícito antes de importarlas", () => {
+    const backup = makeBackup();
+    backup.decks = Array.from({ length: 1_001 }, (_, index) => ({
+      ...makeDeck(),
+      id: `deck-${index}`,
+    }));
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow();
+  });
+  it("rechaza fechas ISO con días inexistentes en mazos y backups", () => {
+    const deck = makeDeck();
+    deck.createdAt = "2026-02-30T10:00:00.000Z";
+    expect(() => parseDeck(deck)).toThrow();
+    const backup = makeBackup();
+    backup.exportedAt = "2026-02-30T10:00:00.000Z";
     expect(() => parseBackup(JSON.stringify(backup))).toThrow();
   });
 });
