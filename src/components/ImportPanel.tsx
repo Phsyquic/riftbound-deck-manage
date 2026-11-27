@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, ImagePlus, ScanText, Upload } from "lucide-react";
 import { recognizeImage } from "../services/ocr";
+import { shouldApplyOcrResult } from "../services/ocr-import";
 export function ImportPanel({
   onReview,
   onCancel,
@@ -17,10 +18,34 @@ export function ImportPanel({
   const [error, setError] = useState("");
   const [filename, setFilename] = useState("");
   const controller = useRef<AbortController | null>(null);
+  const runId = useRef(0);
+  const textRevision = useRef(0);
+  const currentText = useRef("");
+  const mounted = useRef(true);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+      controller.current?.abort();
+    },
+    [],
+  );
+  const isCurrent = (id: number, current: AbortController) =>
+    mounted.current && runId.current === id && controller.current === current;
+  const cancelOcr = () => {
+    runId.current += 1;
+    controller.current?.abort();
+    controller.current = null;
+    if (mounted.current) {
+      setBusy(false);
+      setProgress(0);
+    }
+  };
   async function read(file?: File) {
-    if (!file || busy) return;
+    if (!file) return;
+    cancelOcr();
+    const id = ++runId.current;
+    const revisionAtStart = textRevision.current;
     setBusy(true);
     setError("");
     setProgress(0);
@@ -28,18 +53,35 @@ export function ImportPanel({
     const current = new AbortController();
     controller.current = current;
     try {
-      const result = await recognizeImage(file, setProgress, current.signal);
-      if (!current.signal.aborted) {
+      const result = await recognizeImage(
+        file,
+        (value) => {
+          if (isCurrent(id, current)) setProgress(value);
+        },
+        current.signal,
+      );
+      if (
+        isCurrent(id, current) &&
+        shouldApplyOcrResult(
+          currentText.current,
+          revisionAtStart,
+          textRevision.current,
+        )
+      ) {
+        currentText.current = result;
         setText(result);
         setMode("text");
       }
     } catch (e) {
-      if (!current.signal.aborted)
+      if (isCurrent(id, current) && !current.signal.aborted)
         setError(
           e instanceof Error ? e.message : "No se pudo procesar la imagen.",
         );
     } finally {
-      setBusy(false);
+      if (isCurrent(id, current)) {
+        controller.current = null;
+        setBusy(false);
+      }
     }
   }
   return (
@@ -71,7 +113,11 @@ export function ImportPanel({
               id="decklist"
               className="decklist-input"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                textRevision.current += 1;
+                currentText.current = e.target.value;
+                setText(e.target.value);
+              }}
               placeholder={
                 "Legend\n1 Jinx, Loose Cannon\n\nChampion\n1 Jinx, Demolitionist\n\nMain Deck\n3 Get Excited!\n\nBattlefields\n1 Zaun\n\nRune Pool\n6 Fury Rune\n6 Chaos Rune\n\nSideboard\n…"
               }
@@ -117,7 +163,7 @@ export function ImportPanel({
           <div role="status" className="ocr-progress">
             <span>Reconociendo texto… {Math.round(progress * 100)} %</span>
             <progress value={progress} max={1} />
-            <button onClick={() => controller.current?.abort()}>
+            <button onClick={cancelOcr}>
               Cancelar OCR
             </button>
           </div>
@@ -128,7 +174,14 @@ export function ImportPanel({
           </p>
         )}
         <div className="panel-actions">
-          <button onClick={onCancel}>Cancelar</button>
+          <button
+            onClick={() => {
+              cancelOcr();
+              onCancel();
+            }}
+          >
+            Cancelar
+          </button>
           <button
             className="primary"
             disabled={!text.trim() || busy}

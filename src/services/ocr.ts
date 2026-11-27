@@ -1,4 +1,10 @@
 import { createWorker, type Worker } from "tesseract.js";
+
+export const OCR_TIMEOUT_MS = 120_000;
+
+function abortError() {
+  return new DOMException("Cancelado", "AbortError");
+}
 export async function recognizeImage(
   file: File,
   progress: (value: number) => void,
@@ -8,57 +14,73 @@ export async function recognizeImage(
     throw new Error("Selecciona una imagen PNG, JPG o WebP.");
   if (file.size > 20 * 1024 * 1024)
     throw new Error("La imagen supera el límite de 20 MB.");
-  const bitmap = await createImageBitmap(file);
-  const pixels = bitmap.width * bitmap.height;
-  bitmap.close();
-  if (pixels > 40_000_000)
-    throw new Error(
-      "La imagen es demasiado grande. Reduce su resolución a menos de 40 megapíxeles.",
-    );
-  const base = new URL("/ocr/", location.href).href;
   let worker: Worker | undefined;
+  let released = false;
+  const release = async (lateWorker?: Worker) => {
+    const target = lateWorker ?? worker;
+    if (!target || released) return;
+    released = true;
+    await target.terminate();
+  };
   let rejectStop: (reason: Error) => void = () => {};
   let stopped = false;
   const stop = new Promise<never>((_, reject) => {
     rejectStop = reject;
   });
-  const abort = () => {
+  const stopWith = (reason: Error) => {
+    if (stopped) return;
     stopped = true;
-    rejectStop(new DOMException("Cancelado", "AbortError"));
-    void worker?.terminate();
+    rejectStop(reason);
+    void release();
   };
+  const abort = () => stopWith(abortError());
   signal.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(() => {
-    stopped = true;
-    rejectStop(
+    stopWith(
       new Error("El OCR ha tardado demasiado. Prueba una imagen más pequeña."),
     );
-    void worker?.terminate();
-  }, 120_000);
+  }, OCR_TIMEOUT_MS);
+  let bitmap: ImageBitmap | undefined;
   try {
-    if (signal.aborted) throw new DOMException("Cancelado", "AbortError");
+    if (signal.aborted) throw abortError();
+    const bitmapPromise = createImageBitmap(file).then((candidate) => {
+      if (stopped) {
+        candidate.close();
+        return undefined;
+      }
+      return candidate;
+    });
+    bitmap = await Promise.race([bitmapPromise, stop]);
+    if (!bitmap) throw abortError();
+    const pixels = bitmap.width * bitmap.height;
+    bitmap.close();
+    bitmap = undefined;
+    if (pixels > 40_000_000)
+      throw new Error(
+        "La imagen es demasiado grande. Reduce su resolución a menos de 40 megapíxeles.",
+      );
+    if (signal.aborted) throw abortError();
+    const base = new URL("/ocr/", location.href).href;
     const initialization = createWorker("eng", 1, {
       workerPath: `${base}worker.min.js`,
       corePath: base,
       langPath: base.replace(/\/$/, ""),
       workerBlobURL: false,
       errorHandler: (error) =>
-        rejectStop(
-          new Error(`No se pudo iniciar el OCR local: ${String(error)}`),
-        ),
+        stopWith(new Error(`No se pudo iniciar el OCR local: ${String(error)}`)),
       logger: (m) => {
         if (!stopped && m.status === "recognizing text") progress(m.progress);
       },
     }).then(async (ready) => {
       // Initialization can finish after cancellation; release that late worker too.
       if (stopped) {
-        await ready.terminate();
-        throw new DOMException("Cancelado", "AbortError");
+        await release(ready);
+        throw abortError();
       }
       return ready;
     });
     worker = await Promise.race([initialization, stop]);
-    if (signal.aborted) throw new DOMException("Cancelado", "AbortError");
+    if (signal.aborted) throw abortError();
     const result = await Promise.race([worker.recognize(file), stop]);
     if (!result.data.text.trim())
       throw new Error(
@@ -69,6 +91,7 @@ export async function recognizeImage(
     stopped = true;
     clearTimeout(timer);
     signal.removeEventListener("abort", abort);
-    await worker?.terminate();
+    bitmap?.close();
+    await release();
   }
 }
