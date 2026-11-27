@@ -14,7 +14,7 @@ This technical-assessment repository demonstrates a reproducible production buil
 - Register, confirm, sign in/out, and recover accounts through local Supabase and Mailpit.
 - Selectively copy eligible local decks to the remote collection without changing the originals.
 
-The approved D01 baseline is 90 unit tests, 49 pgTAP tests, 18 authenticated E2E scenarios, and 13 local-mode E2E scenarios with five expected Supabase-only skips. Run the commands below to verify the current checkout.
+The approved D01 delivery baseline is 90 unit tests, 49 pgTAP tests, 18 authenticated E2E scenarios, and 13 local-mode E2E scenarios with five expected Supabase-only skips. Subsequent approved phase-E work raised the unit suite to 158 tests; its focused E06 evidence is in `docs/agent-runs/E06.md`. Run the commands below only when a fresh verification is required.
 
 ## Stack and architecture
 
@@ -160,7 +160,7 @@ Unknown synthetic cards remain reviewable rather than being silently replaced; t
 - OCR targets clear English list text, not card artwork.
 - Automated UI coverage uses headless Chromium and synthetic data; full device, visual, and deployed-production review remain pending.
 
-See the status-separated [Speed Paradigm checklist](docs/SPEED_PARADIGM_CHECKLIST.md). Product-quality phase E and optional phase F are not started.
+See the status-separated [Speed Paradigm checklist](docs/SPEED_PARADIGM_CHECKLIST.md) and the [v1.0.0 delivery summary](docs/DELIVERY_v1.0.0.md). Product-quality phase E is closed and approved; optional phase F is not authorized.
 
 See [legal and publication status](docs/LEGAL.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md). Riftbound Deck Manager was

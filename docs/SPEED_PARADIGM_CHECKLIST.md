@@ -21,8 +21,8 @@ Status: **verified** means an approved record contains independent evidence; **l
 | No secrets in files/history/artifacts | Verified | Local sanitation plus Actions and Vercel log inspection in [D03](agent-runs/D03.md) |
 | Non-sensitive `.env.example` | Verified | `.env.example` |
 | CI workflow locally reproduced | Local | `.github/workflows/ci.yml`, [D01](agent-runs/D01.md) |
-| Remote CI green for delivered commit | Verified | Run `45993290937` SUCCESS for `5055b565550546d3eccd655d269d1611b72a8844`; required suites passed |
-| Regression/E2E suites approved | Verified at D01 | 90 unit, 49 pgTAP, 18 auth E2E, 13 local + 5 skips |
+| Remote CI green for final v1.0.0 commit | Pending | Historical evidence only: run `45993290937` SUCCESS for `5055b565550546d3eccd655d269d1611b72a8844`; the CI run for the final v1.0.0 SHA is still required before delivery. |
+| Regression/E2E suites approved | Verified, with version-separated scope | D01 delivery baseline: 90 unit, 49 pgTAP, 18 auth E2E, 13 local + 5 skips. E06: 158 unit tests and focused legality tests; Auth/E2E were intentionally not repeated. |
 | Import/export and local collection preservation | Verified | [C05](agent-runs/C05.md) and E2E |
 | Professional README/architecture/demo | Verified | [README](../README.md), [architecture](ARCHITECTURE.md), [demo](DEMO.md), [D02](agent-runs/D02.md) |
 | Real agent-flow documentation | Verified | [Agent evidence](AGENT_EVIDENCE.md), [D02](agent-runs/D02.md) |
@@ -43,4 +43,4 @@ Status: **verified** means an approved record contains independent evidence; **l
 - **Inspected and approved during D02:** commands, routes/services/configuration, architecture boundaries, demo steps, agent configs/records, references, links, hashes and absence of secrets/PII.
 - **D03 remote infrastructure:** GitHub private, Actions run `45993290937`, Supabase and the protected Vercel Preview are independently verified for commit `5055b565550546d3eccd655d269d1611b72a8844`.
 - **Auth boundary:** the user approves registration, login, logout, recovery and redirects; these flows must not be repeated or modified. This is a user acceptance, not a newly executed Testing run.
-- **Blocking delivery remainder:** the non-Auth deployed matrix and a workable evaluator-access/demo route remain unverified. Riot authorization remains a separate pending legal status. D03 and Phase D stay open; E/F and the card overlay are not started.
+- **Blocking delivery remainder:** the non-Auth deployed matrix and a workable evaluator-access/demo route remain unverified. Riot authorization remains a separate pending legal status. D03 and Phase D stay open. Phase E is closed and approved; F is not authorized.
