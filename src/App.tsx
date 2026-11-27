@@ -763,7 +763,7 @@ export default function App() {
                 </button>
               </div>
             )}
-          {(view === "viewer" || view === "editor" || view === "create") &&
+          {(view === "viewer" || view === "editor") &&
             cards === undefined &&
             !dbError && (
               <div className="panel" role="status">
@@ -797,11 +797,11 @@ export default function App() {
               }}
             />
           )}
-          {view === "create" && newDraft && cards !== undefined && (
+          {view === "create" && newDraft && (
             <DeckEditor
               key={newDraft.id}
               initial={newDraft}
-              cards={cards}
+              cards={cards ?? []}
               onCancel={() => navigate("/biblioteca")}
               onSave={async (deck) => {
                 await requireRepository().save(deck);

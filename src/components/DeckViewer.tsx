@@ -20,6 +20,7 @@ import { exactCard } from "../services/catalog";
 import { deckToText, download } from "../services/backup";
 import { loadCardImage } from "../services/images";
 import { CardArtwork } from "./CardArtwork";
+import { CardPreview } from "./CardPreview";
 
 function CardDetail({
   entry,
@@ -244,11 +245,10 @@ export function DeckViewer({
                   {entries.length ? (
                     <div className="visual-card-grid">
                       {entries.map((entry) => (
+                        <CardPreview key={entry.id} card={resolve(entry)} name={entry.name}>
                         <button
                           className="visual-card"
-                          key={entry.id}
                           aria-label={`Ampliar ${entry.name}, ${entry.quantity} copias`}
-                          onClick={() => setSelected(entry)}
                         >
                           <span className="quantity-badge">
                             {entry.quantity}×
@@ -259,6 +259,7 @@ export function DeckViewer({
                           />
                           <span className="visual-card-name">{entry.name}</span>
                         </button>
+                        </CardPreview>
                       ))}
                     </div>
                   ) : (
@@ -284,9 +285,24 @@ export function DeckViewer({
               </button>
             </div>
           </div>
-          <pre tabIndex={0} aria-label="Decklist escrita">
-            {deckToText(deck)}
-          </pre>
+          <div className="written-deck-list" aria-label="Decklist escrita">
+            {SECTIONS.map((section) => {
+              const entries = deck.entries.filter((entry) => entry.section === section);
+              return entries.length ? (
+                <section key={section}>
+                  <h3>{SECTION_LABELS[section]}</h3>
+                  {entries.map((entry) => (
+                    <div key={entry.id} className="written-deck-entry">
+                      <span>{entry.quantity}×</span>
+                      <CardPreview card={resolve(entry)} name={entry.name}>
+                        <button>{entry.name}</button>
+                      </CardPreview>
+                    </div>
+                  ))}
+                </section>
+              ) : null;
+            })}
+          </div>
         </section>
       )}
       {selected && (

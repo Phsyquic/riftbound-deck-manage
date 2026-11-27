@@ -9,6 +9,7 @@ import {
 } from "../models/types";
 import { exactCard, suggestCards } from "../services/catalog";
 import { sectionIssue } from "../services/parser";
+import { CardPreview } from "./CardPreview";
 function EntryRow({
   entry,
   cards,
@@ -20,7 +21,7 @@ function EntryRow({
   update: (patch: Partial<DeckEntry>) => void;
   remove: () => void;
 }) {
-  const card = cards.find((c) => c.id === entry.cardId);
+  const card = cards.find((c) => c.id === entry.cardId) ?? exactCard(entry.name, cards);
   const issue = sectionIssue(entry, card);
   const suggestions = useMemo(
     () => (!card ? suggestCards(entry.name, cards) : []),
@@ -37,18 +38,20 @@ function EntryRow({
           value={entry.quantity || ""}
           onChange={(e) => update({ quantity: Number(e.target.value) })}
         />
-        <input
-          aria-label="Nombre de carta"
-          value={entry.name}
-          list="card-names"
-          onChange={(e) =>
-            update({
-              name: e.target.value,
-              cardId: exactCard(e.target.value, cards)?.id,
-            })
-          }
-          placeholder="Nombre de la carta"
-        />
+        <CardPreview card={card} name={entry.name}>
+          <input
+            aria-label={`Nombre de carta: ${entry.name || "sin nombre"}`}
+            value={entry.name}
+            list="card-names"
+            onChange={(e) =>
+              update({
+                name: e.target.value,
+                cardId: exactCard(e.target.value, cards)?.id,
+              })
+            }
+            placeholder="Nombre de la carta"
+          />
+        </CardPreview>
         <select
           aria-label={`Sección de ${entry.name || "carta"}`}
           value={entry.section}
