@@ -40,7 +40,7 @@ function EntryRow({
         />
         <CardPreview card={card} name={entry.name}>
           <input
-            aria-label={`Nombre de carta: ${entry.name || "sin nombre"}`}
+            aria-label="Nombre de carta"
             value={entry.name}
             list="card-names"
             onChange={(e) =>

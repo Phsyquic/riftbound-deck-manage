@@ -98,6 +98,15 @@ test("vista visual, ampliación, lista escrita, copia y caché offline sin modif
   await expect(page.locator(".section-sideboard")).toContainText(
     "Carta sin reconocer",
   );
+  // A previous run may leave a cached blob, but thumbnails must not download it.
+  expect(imageRequests).toBe(0);
+  await page
+    .getByRole("button", {
+      name: "Vista previa de Call to Glory, 3 copias",
+      exact: true,
+    })
+    .hover();
+  await expect(page.getByRole("tooltip")).toBeVisible();
   await expect
     .poll(() =>
       page
@@ -107,9 +116,18 @@ test("vista visual, ampliación, lista escrita, copia y caché offline sin modif
     .toBe(true);
   await page
     .getByRole("button", {
-      name: "Ampliar Call to Glory, 3 copias",
+      name: "Vista previa de Call to Glory, 3 copias",
       exact: true,
     })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Vista previa de Call to Glory, 3 copias",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page
+    .getByRole("button", { name: "Abrir detalles de Call to Glory", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toContainText("Texto de carta");
   await page.keyboard.press("Escape");
@@ -124,10 +142,10 @@ test("vista visual, ampliación, lista escrita, copia y caché offline sin modif
     .getByRole("button", { name: "Lista escrita", exact: true })
     .click();
   await expect(page.getByLabel("Decklist escrita")).toContainText(
-    "Main Deck\n3 Call to Glory",
+    "Main Deck3×Call to Glory",
   );
   await expect(page.getByLabel("Decklist escrita")).toContainText(
-    "Sideboard\n2 Carta pendiente",
+    "Sideboard2×Carta pendiente",
   );
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copiar lista", exact: true }).click();
@@ -163,10 +181,16 @@ test("vista visual, ampliación, lista escrita, copia y caché offline sin modif
   ).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("button", {
-      name: "Ampliar Call to Glory, 3 copias",
+      name: "Vista previa de Call to Glory, 3 copias",
       exact: true,
     })
     .scrollIntoViewIfNeeded();
+  await page
+    .getByRole("button", {
+      name: "Vista previa de Call to Glory, 3 copias",
+      exact: true,
+    })
+    .click();
   await expect
     .poll(() =>
       page

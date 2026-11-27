@@ -1634,6 +1634,9 @@ dialog h2 {
   grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
   gap: 22px 18px;
 }
+.visual-card-item { min-width: 0; }
+.visual-card-item .visual-card { width: 100%; }
+.visual-card-detail { width: 100%; margin-top: 6px; font-size: .75rem; }
 .visual-card {
   position: relative;
   padding: 0;

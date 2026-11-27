@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import Dexie from "dexie";
 import { db, DeckDatabase } from "../src/services/database";
-import { loadCardImage } from "../src/services/images";
+import { loadCachedCardImage, loadCardImage } from "../src/services/images";
 import { decodeCatalog, refreshCatalog } from "../src/services/catalog";
 import { emptyDeck } from "../src/services/decks";
 
@@ -79,6 +79,15 @@ it("comparte descargas concurrentes y reutiliza el blob guardado sin red", async
     true,
   );
   expect(fetcher).toHaveBeenCalledOnce();
+});
+it("las miniaturas pueden consultar solo IndexedDB sin iniciar una descarga", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const url = "https://images.example/cached.png";
+  expect(await loadCachedCardImage(url)).toBeUndefined();
+  await db.images.put({ url, blob: new Blob(["image"], { type: "image/png" }) });
+  expect((await loadCachedCardImage(url))?.cached).toBe(true);
+  expect(fetcher).not.toHaveBeenCalled();
 });
 it("usa la URL normal devuelta por RiftHunt y guarda el resultado", async () => {
   const fetcher = vi

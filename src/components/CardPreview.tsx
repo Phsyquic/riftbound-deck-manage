@@ -25,6 +25,8 @@ type TriggerProps = {
   onKeyDown?: (event: React.KeyboardEvent) => void;
   onClick?: (event: React.MouseEvent) => void;
   "aria-describedby"?: string;
+  "aria-controls"?: string;
+  "aria-expanded"?: boolean;
 };
 
 function previewPosition(anchor: DOMRect) {
@@ -113,6 +115,8 @@ export function CardPreview({
       trigger.current = node;
     },
     "aria-describedby": open ? id : original["aria-describedby"],
+    "aria-controls": id,
+    "aria-expanded": open,
     onPointerEnter: () => {
       original.onPointerEnter?.();
       showAfterHover();

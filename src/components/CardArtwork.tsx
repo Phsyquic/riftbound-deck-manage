@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import type { Card } from "../models/types";
-import { loadCardImage } from "../services/images";
+import { loadCachedCardImage, loadCardImage } from "../services/images";
 import { CARD_PROVIDER_ENABLED } from "../config/card-provider";
 
 export function onlineArtworkFallback(
@@ -19,7 +19,16 @@ export function onlineArtworkFallback(
       };
 }
 
-export function CardArtwork({ card, name }: { card?: Card; name: string }) {
+export function CardArtwork({
+  card,
+  name,
+  remoteLoad = true,
+}: {
+  card?: Card;
+  name: string;
+  /** Visual deck thumbnails read IndexedDB only; previews request on demand. */
+  remoteLoad?: boolean;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [source, setSource] = useState("");
@@ -43,9 +52,15 @@ export function CardArtwork({ card, name }: { card?: Card; name: string }) {
     let disposed = false;
     let objectUrl: string | undefined;
     setStatus("Cargando imagen…");
-    void loadCardImage(card.imageUrl, card.printingId)
+    void (remoteLoad
+      ? loadCardImage(card.imageUrl, card.printingId)
+      : loadCachedCardImage(card.imageUrl))
       .then((result) => {
         if (disposed) return;
+        if (!result) {
+          setStatus("IlustraciÃ³n disponible al abrir la vista previa");
+          return;
+        }
         objectUrl = URL.createObjectURL(result.blob);
         setSource(objectUrl);
         setStatus(
@@ -59,7 +74,9 @@ export function CardArtwork({ card, name }: { card?: Card; name: string }) {
         // Keep the direct <img> fallback only while the provider is enabled.
         // Withdrawing the provider must never turn a failed bounded download
         // into an untracked browser request to the original remote URL.
-        const fallback = onlineArtworkFallback(card.imageUrl!);
+        const fallback = remoteLoad
+          ? onlineArtworkFallback(card.imageUrl!)
+          : { source: "", status: "IlustraciÃ³n disponible al abrir la vista previa" };
         setSource(fallback.source);
         setStatus(fallback.status);
       });
@@ -67,7 +84,7 @@ export function CardArtwork({ card, name }: { card?: Card; name: string }) {
       disposed = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [card?.imageUrl, card?.printingId, visible]);
+  }, [card?.imageUrl, card?.printingId, remoteLoad, visible]);
   return (
     <div
       ref={container}

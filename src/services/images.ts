@@ -93,3 +93,8 @@ export function loadCardImage(
   pending.set(url, request);
   return request;
 }
+
+export async function loadCachedCardImage(url: string): Promise<LoadedImage | undefined> {
+  const stored = await db.images.get(url).catch(() => undefined);
+  return stored ? { blob: stored.blob, cached: true } : undefined;
+}

@@ -245,10 +245,11 @@ export function DeckViewer({
                   {entries.length ? (
                     <div className="visual-card-grid">
                       {entries.map((entry) => (
-                        <CardPreview key={entry.id} card={resolve(entry)} name={entry.name}>
+                        <div className="visual-card-item" key={entry.id}>
+                        <CardPreview card={resolve(entry)} name={entry.name}>
                         <button
                           className="visual-card"
-                          aria-label={`Ampliar ${entry.name}, ${entry.quantity} copias`}
+                          aria-label={`Vista previa de ${entry.name}, ${entry.quantity} copias`}
                         >
                           <span className="quantity-badge">
                             {entry.quantity}×
@@ -256,10 +257,18 @@ export function DeckViewer({
                           <CardArtwork
                             card={resolve(entry)}
                             name={entry.name}
+                            remoteLoad={false}
                           />
                           <span className="visual-card-name">{entry.name}</span>
                         </button>
                         </CardPreview>
+                        <button
+                          className="text-button visual-card-detail"
+                          onClick={() => setSelected(entry)}
+                        >
+                          Abrir detalles de {entry.name}
+                        </button>
+                        </div>
                       ))}
                     </div>
                   ) : (
