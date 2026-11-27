@@ -12,12 +12,10 @@ export interface FormatRevision {
   bannedBattlefieldOracleIds: readonly string[];
 }
 export interface EventLegalityContext {
-  date?: string;
+  eventDate?: string;
   region?: string;
   sideboardAllowed?: boolean;
-  eventAddendumId?: string;
-  source?: RuleSource;
-  effectiveFrom?: string;
+  eventAddendum?: { id: string; formatId: string; effectiveFrom: string; source: RuleSource };
   championSwap?: { outgoingChampionEntryId: string; incomingEntryId: string };
 }
 export interface LegalityDiagnostic {
@@ -34,6 +32,7 @@ export const STANDARD_CONSTRUCTED_1V1_2026_11_23_2: FormatRevision = Object.free
   // indeterminate results instead of deriving legality from display names.
   bannedOracleIds: Object.freeze([]), bannedBattlefieldOracleIds: Object.freeze([]),
 });
+export const STANDARD_CONSTRUCTED_1V1_REVISIONS: readonly FormatRevision[] = Object.freeze([STANDARD_CONSTRUCTED_1V1_2026_11_23_2]);
 
 const source = (r: FormatRevision) => r.sources[0];
 const norm = (s: string) => s.normalize("NFKC").replace(/[’‘]/g, "'").trim().toLocaleLowerCase();
@@ -83,7 +82,7 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
     const bannedField = revision.bannedBattlefieldOracleIds.includes(card.id);
     if (banned || (entry.section === "battlefields" && bannedField)) error("CR-103.3e.banned", `“${card.name}” está prohibida en Standard Constructed desde ${revision.effectiveFrom}.`, entry);
     if (!revision.bannedOracleIds.length && !revision.bannedBattlefieldOracleIds.length) unknown("CR-103.3e.banned-data", "Falta la tabla oficial de baneos por oracle ID para esta revisión.", entry);
-    if (!card.setCode || !card.releasedAtByRegion || !event.region || !event.date) unknown("TR-601.printing", "No se puede confirmar la elegibilidad de esta impresión: faltan set, región o fecha verificables.", entry);
+    if (!card.setCode || !card.releasedAtByRegion || !event.region || !event.eventDate) unknown("TR-601.printing", "No se puede confirmar la elegibilidad de esta impresión: faltan set, región o fecha verificables.", entry);
     else {
       const evidence = card.reprintEvidence;
       const directStandardSet = Boolean(revision.standardSets[card.setCode]);
@@ -92,7 +91,7 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
         if (!revision.standardSets[card.setCode] && evidence) unknown("TR-601.reprint", `No se puede confirmar la equivalencia oficial de reimpresión de “${card.name}”.`, entry);
         else error("TR-601.printing", `No se puede usar “${card.name}”: su set no es elegible para este formato/evento.`, entry);
       } else if (!directStandardSet && !evidence) unknown("TR-601.collector", `No se puede confirmar la elegibilidad de “${card.name}”: falta evidencia de numeración normal o equivalencia oficial.`, entry);
-      else { const release = eligibleSet.releasedAtByRegion[event.region]; if (!release) unknown("TR-601.region", "No hay fecha oficial de lanzamiento para la región del evento.", entry); else if (release > event.date) error("TR-601.region", `No se puede usar “${card.name}”: aún no estaba lanzada en la región del evento.`, entry); }
+      else { const release = eligibleSet.releasedAtByRegion[event.region]; if (!release) unknown("TR-601.region", "No hay fecha oficial de lanzamiento para la región del evento.", entry); else if (release > event.eventDate) error("TR-601.region", `No se puede usar “${card.name}”: aún no estaba lanzada en la región del evento.`, entry); }
     }
   }
   const copies = new Map<string, { total: number; entries: DeckEntry[] }>();
@@ -106,7 +105,7 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
   for (const entry of runes) { const card = cardFor(entry); if (card && (norm(card.type) !== "rune" || (identity && card.domains.length && !card.domains.every((d) => identity.includes(d))))) error("CR-103.4.runes", "El Rune Deck debe tener 12 Runes compatibles con la identidad de dominios.", entry); }
   if (qty(fields) !== 3 || new Set(fields.map((e) => cardFor(e)?.canonicalNameId ?? norm(e.name))).size !== 3) error("CR-103.5.battlefields", "Debes registrar 3 Battlefields de nombres distintos.", undefined, qty(fields));
   for (const entry of fields) { const card = cardFor(entry); if (card && (norm(card.type) !== "battlefield" || (identity && card.domains.length && !card.domains.every((d) => identity.includes(d))))) error("CR-103.5.battlefields", "Los Battlefields deben ser compatibles y tener el tipo correcto.", entry); }
-  if (qty(side)) { if (event.sideboardAllowed === undefined) unknown("TR-601.1c.sideboard", `No se conoce si este evento permite sideboard; no se puede evaluar ${qty(side)} cartas.`); else if (!event.eventAddendumId || !event.source || !event.effectiveFrom) unknown("TR-601.1c.sideboard", "Falta el addendum versionado del evento para validar el sideboard."); else if (!event.sideboardAllowed) error("TR-601.1c.sideboard", "Este evento no permite sideboard."); else if (qty(side) > 10) error("TR-601.1c.sideboard", `El sideboard del evento permite hasta 10 cartas válidas de Main Deck; ahora tiene ${qty(side)}.`); }
+  if (qty(side)) { const addendum = event.eventAddendum; if (event.sideboardAllowed === undefined) unknown("TR-601.1c.sideboard", `No se conoce si este evento permite sideboard; no se puede evaluar ${qty(side)} cartas.`); else if (!addendum || !event.eventDate) unknown("TR-601.1c.sideboard", "Falta el addendum versionado y la fecha del evento para validar el sideboard."); else if (addendum.formatId !== revision.formatId || !addendum.id || !addendum.source?.url || !addendum.effectiveFrom) error("TR-601.1c.addendum", "El addendum no corresponde al formato o no contiene evidencia oficial completa."); else if (addendum.effectiveFrom > event.eventDate) error("TR-601.1c.addendum", "El addendum aún no era efectivo en la fecha del evento."); else if (!event.sideboardAllowed) error("TR-601.1c.sideboard", "Este evento no permite sideboard."); else if (qty(side) > 10) error("TR-601.1c.sideboard", `El sideboard del evento permite hasta 10 cartas válidas de Main Deck; ahora tiene ${qty(side)}.`); }
   if (event.sideboardAllowed) for (const entry of side) { const card = cardFor(entry); if (card && (!["unit", "gear", "spell"].includes(norm(card.type)) || (norm(card.type) === "unit" && norm(card.supertype) === "champion" && (!legend?.championTags || !card.championTags?.some((tag) => legend.championTags!.includes(tag)))))) error("TR-601.1c.sideboard-card", "El sideboard solo admite cartas válidas de Main Deck y Champion compatibles.", entry); }
   if (event.championSwap) {
     const outgoing = champions.find((entry) => entry.id === event.championSwap!.outgoingChampionEntryId);
