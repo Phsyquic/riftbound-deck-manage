@@ -18,7 +18,12 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | D01 | E2E contra build de producción y automatización CI | Completada y aprobada; Testing PASS, implementación `0b644e5`, corrección `b6d2a4d` |
 | D02 | README, arquitectura, demo y evidencia de agentes | Completada y aprobada; Testing PASS, implementación `a189441` |
 | D03 | Publicación y verificación remota | GitHub/Actions, Supabase y Preview Vercel aprobados; Auth aprobado por el usuario; matriz desplegada restante y acceso evaluador pendientes; no completada |
-| E01–E06 | Correcciones de producto y legalidad | No autorizada |
+| E04 | Mejoras de interfaz, experiencia de usuario y accesibilidad | Completada y aprobada; Testing PASS, implementaciones `7bd81f7` y `65f6681` |
+| E03 | Refactorización general de caché | Pendiente; ejecutar después de E04 |
+| E01 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E03 |
+| E02 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E01 |
+| E05 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E02 |
+| E06 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E05 |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
 
 ## Aceptación de Fase A
