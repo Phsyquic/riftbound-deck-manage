@@ -23,8 +23,16 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | E01 | Correcciones de producto y legalidad | Completada y aprobada; Testing PASS, implementación `c8ff88b` |
 | E02 | Robustez del OCR e importación de imágenes | Completada y aprobada; Testing PASS, implementación `08b1a62` |
 | E05 | Especificación de reglas oficiales de construcción | Completada y aprobada; Testing PASS, documentación `docs/rules.md` |
-| E06 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E05 |
+| E06 | Implementación del validador versionado de legalidad de mazos | Completada y aprobada; Testing PASS, implementación `4f59523`, correcciones `a023a61`, `0f98a58`, `d498a8b`, pruebas `da8538e` |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
+
+## Cierre de E06 y Fase E
+
+E06 incorpora el validador independiente y versionado de Standard Constructed
+1v1, sus diagnósticos estructurados y su presentación derivada en creación,
+revisión de importación, edición y visor. La evaluación nunca altera ni bloquea
+el guardado del mazo. Testing independiente emitió PASS final sobre `da8538e`;
+la evidencia completa está en `agent-runs/E06.md`. La Fase E queda cerrada.
 
 ## Aceptación de Fase A
 
