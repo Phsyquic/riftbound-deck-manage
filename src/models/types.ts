@@ -33,7 +33,12 @@ export interface Card {
   collectorNumber?: number;
   normalCollectorNumber?: boolean;
   releasedAtByRegion?: Record<string, string>;
-  reprintOfCanonicalNameId?: string;
+  reprintEvidence?: {
+    rulesVersion: string;
+    canonicalNameId: string;
+    setCode: string;
+    releasedAtByRegion: Record<string, string>;
+  };
   domainException?: { rulesVersion: string; allowedDomains: string[] };
 }
 export interface DeckEntry {

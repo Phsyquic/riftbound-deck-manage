@@ -10,9 +10,6 @@ export interface FormatRevision {
   standardSets: Readonly<Record<string, Readonly<Record<string, string>>>>;
   bannedOracleIds: readonly string[];
   bannedBattlefieldOracleIds: readonly string[];
-  /** Names are presentation only; production data must provide the stable IDs above. */
-  bannedNames?: readonly string[];
-  bannedBattlefieldNames?: readonly string[];
 }
 export interface EventLegalityContext {
   date?: string;
@@ -32,10 +29,9 @@ export const STANDARD_CONSTRUCTED_1V1_2026_11_23_2: FormatRevision = Object.free
   formatId: "standard-constructed-1v1", rulesVersion: "2026-11-23.2", effectiveFrom: "2026-11-23",
   sources: Object.freeze([{ title: "Riftbound Rules Hub", url: "https://playriftbound.com/en-us/rules-hub/" }, { title: "Tournament Rules", url: "https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/861752822d217edf37d9febaeaf77a7d924c1bb6.pdf" }]),
   standardSets: Object.freeze({ OGS: Object.freeze({}), OGN: Object.freeze({}), SFD: Object.freeze({}), UNL: Object.freeze({}), VEN: Object.freeze({}), RAD: Object.freeze({}) }),
+  // E05 does not provide oracle IDs. An empty stable table deliberately produces
+  // indeterminate results instead of deriving legality from display names.
   bannedOracleIds: Object.freeze([]), bannedBattlefieldOracleIds: Object.freeze([]),
-  // Kept solely to identify an official ban when a catalogue has not yet supplied oracle IDs.
-  bannedNames: Object.freeze(["Called Shot", "Ekko, Recurrent", "Draven, Vanquisher", "Fight or Flight", "Scrapheap", "Stealthy Pursuer", "Stacked Deck", "Riven, Broken Blade", "Zhonya's Hourglass", "Stellacorn Herder", "Nocturne, Horrifying", "Rhasa the Sunderer", "Brynhir Thundersong", "Dazzling Aurora", "Baited Hook"]),
-  bannedBattlefieldNames: Object.freeze(["The Arena's Greatest", "Aspirant's Climb", "Dreaming Tree", "Obelisk of Power", "Reaver's Row", "Star Spring", "Emperor's Dais"]),
 });
 
 const source = (r: FormatRevision) => r.sources[0];
@@ -75,16 +71,25 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
     if (entry.section === "main" || entry.section === "champion" || entry.section === "sideboard") {
       if (!identity) unknown("CR-103.3c.domains", "No se puede validar dominios sin una Legend identificada.", entry);
       else if (card.domains.length && !card.domains.every((domain) => identity.includes(domain))) {
-        if (!card.domainException || card.domainException.rulesVersion !== revision.rulesVersion) error("CR-103.3c.domains", `“${card.name}” requiere ${card.domains.join(", ")}; la identidad de tu Legend es ${identity.join(", ")}.`, entry);
+        const exception = card.domainException;
+        if (!exception) error("CR-103.3c.domains", `“${card.name}” requiere ${card.domains.join(", ")}; la identidad de tu Legend es ${identity.join(", ")}.`, entry);
+        else if (exception.rulesVersion !== revision.rulesVersion || !exception.allowedDomains.length || !card.domains.every((domain) => exception.allowedDomains.includes(domain))) unknown("CR-103.2b.6.domain-exception", "La excepción de dominios no tiene una autorización oficial completa para esta carta y revisión.", entry);
       }
     }
-    const banned = revision.bannedOracleIds.includes(card.id) || (revision.bannedNames?.some((name) => norm(name) === norm(card.name)) ?? false);
-    const bannedField = revision.bannedBattlefieldOracleIds.includes(card.id) || (revision.bannedBattlefieldNames?.some((name) => norm(name) === norm(card.name)) ?? false);
+    const banned = revision.bannedOracleIds.includes(card.id);
+    const bannedField = revision.bannedBattlefieldOracleIds.includes(card.id);
     if (banned || (entry.section === "battlefields" && bannedField)) error("CR-103.3e.banned", `“${card.name}” está prohibida en Standard Constructed desde ${revision.effectiveFrom}.`, entry);
+    if (!revision.bannedOracleIds.length && !revision.bannedBattlefieldOracleIds.length) unknown("CR-103.3e.banned-data", "Falta la tabla oficial de baneos por oracle ID para esta revisión.", entry);
     if (!card.setCode || !card.releasedAtByRegion || !event.region || !event.date) unknown("TR-601.printing", "No se puede confirmar la elegibilidad de esta impresión: faltan set, región o fecha verificables.", entry);
-    else if (!revision.standardSets[card.setCode] && !card.reprintOfCanonicalNameId) error("TR-601.printing", `No se puede usar “${card.name}”: su set no es elegible para este formato/evento.`, entry);
-    else if (!card.normalCollectorNumber && !card.reprintOfCanonicalNameId) unknown("TR-601.collector", `No se puede confirmar la elegibilidad de “${card.name}”: falta evidencia de numeración normal o equivalencia oficial.`, entry);
-    else { const release = card.releasedAtByRegion[event.region]; if (!release) unknown("TR-601.region", "No hay fecha oficial de lanzamiento para la región del evento.", entry); else if (release > event.date) error("TR-601.region", `No se puede usar “${card.name}”: aún no estaba lanzada en la región del evento.`, entry); }
+    else {
+      const evidence = card.reprintEvidence;
+      const eligibleSet = revision.standardSets[card.setCode] ? { setCode: card.setCode, releasedAtByRegion: card.releasedAtByRegion } : evidence?.rulesVersion === revision.rulesVersion && evidence.canonicalNameId === card.canonicalNameId && revision.standardSets[evidence.setCode] ? evidence : undefined;
+      if (!eligibleSet) {
+        if (!revision.standardSets[card.setCode] && evidence) unknown("TR-601.reprint", `No se puede confirmar la equivalencia oficial de reimpresión de “${card.name}”.`, entry);
+        else error("TR-601.printing", `No se puede usar “${card.name}”: su set no es elegible para este formato/evento.`, entry);
+      } else if (!card.normalCollectorNumber && !evidence) unknown("TR-601.collector", `No se puede confirmar la elegibilidad de “${card.name}”: falta evidencia de numeración normal o equivalencia oficial.`, entry);
+      else { const release = eligibleSet.releasedAtByRegion[event.region]; if (!release) unknown("TR-601.region", "No hay fecha oficial de lanzamiento para la región del evento.", entry); else if (release > event.date) error("TR-601.region", `No se puede usar “${card.name}”: aún no estaba lanzada en la región del evento.`, entry); }
+    }
   }
   const copies = new Map<string, { total: number; entries: DeckEntry[] }>();
   for (const entry of [...main, ...champions, ...side]) { const card = cardFor(entry); const key = card?.canonicalNameId; if (key) { const old = copies.get(key) ?? { total: 0, entries: [] }; old.total += entry.quantity; old.entries.push(entry); copies.set(key, old); } }
