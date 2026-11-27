@@ -21,7 +21,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | E04 | Mejoras de interfaz, experiencia de usuario y accesibilidad | Completada y aprobada; Testing PASS, implementaciones `7bd81f7` y `65f6681` |
 | E03 | Optimización y robustez de imágenes y caché | Completada y aprobada; Testing PASS, implementación `33baced` |
 | E01 | Correcciones de producto y legalidad | Completada y aprobada; Testing PASS, implementación `c8ff88b` |
-| E02 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E01 |
+| E02 | Robustez del OCR e importación de imágenes | Completada y aprobada; Testing PASS, implementación `08b1a62` |
 | E05 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E02 |
 | E06 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E05 |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
