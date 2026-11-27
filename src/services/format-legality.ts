@@ -18,10 +18,11 @@ export interface EventLegalityContext {
   eventAddendumId?: string;
   source?: RuleSource;
   effectiveFrom?: string;
+  championSwap?: { outgoingChampionEntryId: string; incomingEntryId: string };
 }
 export interface LegalityDiagnostic {
   ruleId: string; source: RuleSource; rulesVersion: string; severity: "error" | "unknown";
-  section?: Section; entryId?: string; cardId?: string; observed: unknown; message: string;
+  section: Section | "global"; entryId: string | null; cardId: string | null; observed: unknown; message: string;
 }
 export interface LegalityResult { status: LegalityStatus; formatId: string; rulesVersion: string; effectiveFrom: string; diagnostics: LegalityDiagnostic[]; }
 
@@ -42,15 +43,17 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
   const diagnostics: LegalityDiagnostic[] = [];
   const byId = new Map(cards.map((c) => [c.id, c]));
   const entries = deck.entries;
-  const unknown = (ruleId: string, message: string, entry?: DeckEntry) => diagnostics.push({ ruleId, source: source(revision), rulesVersion: revision.rulesVersion, severity: "unknown", section: entry?.section, entryId: entry?.id, cardId: entry?.cardId, observed: entry ? { name: entry.name, cardId: entry.cardId } : undefined, message });
-  const error = (ruleId: string, message: string, entry?: DeckEntry, observed?: unknown) => diagnostics.push({ ruleId, source: source(revision), rulesVersion: revision.rulesVersion, severity: "error", section: entry?.section, entryId: entry?.id, cardId: entry?.cardId, observed, message });
+  const globalObserved = { deckId: deck.id };
+  const unknown = (ruleId: string, message: string, entry?: DeckEntry, observed: unknown = entry ? { name: entry.name, cardId: entry.cardId } : globalObserved) => diagnostics.push({ ruleId, source: source(revision), rulesVersion: revision.rulesVersion, severity: "unknown", section: entry?.section ?? "global", entryId: entry?.id ?? null, cardId: entry?.cardId ?? null, observed, message });
+  const error = (ruleId: string, message: string, entry?: DeckEntry, observed: unknown = entry ? { name: entry.name, cardId: entry.cardId } : globalObserved) => diagnostics.push({ ruleId, source: source(revision), rulesVersion: revision.rulesVersion, severity: "error", section: entry?.section ?? "global", entryId: entry?.id ?? null, cardId: entry?.cardId ?? null, observed, message });
   const cardFor = (entry: DeckEntry) => entry.cardId ? byId.get(entry.cardId) : undefined;
   const section = (s: Section) => entries.filter((e) => e.section === s);
   const legends = section("legend"), champions = section("champion"), main = section("main"), runes = section("runes"), fields = section("battlefields"), side = section("sideboard");
   if (legends.length !== 1 || qty(legends) !== 1) error("CR-103.2.legend", "El mazo debe incluir exactamente una Champion Legend.", undefined, qty(legends));
   const legend = legends.length === 1 ? cardFor(legends[0]) : undefined;
   if (legends.length === 1 && !legend) unknown("CR-103.2.legend", "No se puede identificar la Legend; vincula o corrige la carta.", legends[0]);
-  else if (legend && (norm(legend.type) !== "legend" || !legend.championTags?.length)) unknown("CR-103.2.legend", "Faltan metadatos oficiales de Champion tag para validar la Legend.", legends[0]);
+  else if (legend && norm(legend.type) !== "legend") error("CR-103.2.legend", "El mazo debe incluir exactamente una Champion Legend.", legends[0]);
+  else if (legend && !legend.championTags?.length) unknown("CR-103.2.legend-tag", "Faltan metadatos oficiales de Champion tag para validar la Legend.", legends[0]);
   if (champions.length !== 1 || qty(champions) !== 1) error("CR-103.3a.champion", "El Chosen Champion debe ser una única unidad Champion.", undefined, qty(champions));
   const champion = champions.length === 1 ? cardFor(champions[0]) : undefined;
   if (champions.length === 1 && !champion) unknown("CR-103.3a.champion", "No se puede identificar el Chosen Champion; vincula o corrige la carta.", champions[0]);
@@ -83,11 +86,12 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
     if (!card.setCode || !card.releasedAtByRegion || !event.region || !event.date) unknown("TR-601.printing", "No se puede confirmar la elegibilidad de esta impresión: faltan set, región o fecha verificables.", entry);
     else {
       const evidence = card.reprintEvidence;
-      const eligibleSet = revision.standardSets[card.setCode] ? { setCode: card.setCode, releasedAtByRegion: card.releasedAtByRegion } : evidence?.rulesVersion === revision.rulesVersion && evidence.canonicalNameId === card.canonicalNameId && revision.standardSets[evidence.setCode] ? evidence : undefined;
+      const directStandardSet = Boolean(revision.standardSets[card.setCode]);
+      const eligibleSet = directStandardSet ? { setCode: card.setCode, releasedAtByRegion: card.releasedAtByRegion } : evidence?.rulesVersion === revision.rulesVersion && evidence.canonicalNameId === card.canonicalNameId && revision.standardSets[evidence.setCode] ? evidence : undefined;
       if (!eligibleSet) {
         if (!revision.standardSets[card.setCode] && evidence) unknown("TR-601.reprint", `No se puede confirmar la equivalencia oficial de reimpresión de “${card.name}”.`, entry);
         else error("TR-601.printing", `No se puede usar “${card.name}”: su set no es elegible para este formato/evento.`, entry);
-      } else if (!card.normalCollectorNumber && !evidence) unknown("TR-601.collector", `No se puede confirmar la elegibilidad de “${card.name}”: falta evidencia de numeración normal o equivalencia oficial.`, entry);
+      } else if (!directStandardSet && !evidence) unknown("TR-601.collector", `No se puede confirmar la elegibilidad de “${card.name}”: falta evidencia de numeración normal o equivalencia oficial.`, entry);
       else { const release = eligibleSet.releasedAtByRegion[event.region]; if (!release) unknown("TR-601.region", "No hay fecha oficial de lanzamiento para la región del evento.", entry); else if (release > event.date) error("TR-601.region", `No se puede usar “${card.name}”: aún no estaba lanzada en la región del evento.`, entry); }
     }
   }
@@ -104,6 +108,12 @@ export function validateStandardConstructed1v1(deck: Deck, cards: readonly Card[
   for (const entry of fields) { const card = cardFor(entry); if (card && (norm(card.type) !== "battlefield" || (identity && card.domains.length && !card.domains.every((d) => identity.includes(d))))) error("CR-103.5.battlefields", "Los Battlefields deben ser compatibles y tener el tipo correcto.", entry); }
   if (qty(side)) { if (event.sideboardAllowed === undefined) unknown("TR-601.1c.sideboard", `No se conoce si este evento permite sideboard; no se puede evaluar ${qty(side)} cartas.`); else if (!event.eventAddendumId || !event.source || !event.effectiveFrom) unknown("TR-601.1c.sideboard", "Falta el addendum versionado del evento para validar el sideboard."); else if (!event.sideboardAllowed) error("TR-601.1c.sideboard", "Este evento no permite sideboard."); else if (qty(side) > 10) error("TR-601.1c.sideboard", `El sideboard del evento permite hasta 10 cartas válidas de Main Deck; ahora tiene ${qty(side)}.`); }
   if (event.sideboardAllowed) for (const entry of side) { const card = cardFor(entry); if (card && (!["unit", "gear", "spell"].includes(norm(card.type)) || (norm(card.type) === "unit" && norm(card.supertype) === "champion" && (!legend?.championTags || !card.championTags?.some((tag) => legend.championTags!.includes(tag)))))) error("TR-601.1c.sideboard-card", "El sideboard solo admite cartas válidas de Main Deck y Champion compatibles.", entry); }
+  if (event.championSwap) {
+    const outgoing = champions.find((entry) => entry.id === event.championSwap!.outgoingChampionEntryId);
+    const incoming = entries.find((entry) => entry.id === event.championSwap!.incomingEntryId);
+    const candidate = incoming ? cardFor(incoming) : undefined;
+    if (!outgoing || !incoming || !candidate || !["main", "sideboard"].includes(incoming.section) || incoming.quantity < 1 || norm(candidate.type) !== "unit" || norm(candidate.supertype) !== "champion" || !legend?.championTags || !candidate.championTags?.some((tag) => legend.championTags!.includes(tag)) || (identity && candidate.domains.some((domain) => !identity.includes(domain)))) error("TR-601.1c.4.champion-swap", "El intercambio debe ser 1:1 por una unidad Champion compatible de Main Deck o sideboard; Legend, Runes y Battlefields no cambian.", incoming, { outgoingChampionEntryId: event.championSwap.outgoingChampionEntryId, incomingEntryId: event.championSwap.incomingEntryId });
+  }
   const status: LegalityStatus = diagnostics.some((d) => d.severity === "error") ? "illegal" : diagnostics.some((d) => d.severity === "unknown") ? "indeterminate" : "legal";
   return { status, formatId: revision.formatId, rulesVersion: revision.rulesVersion, effectiveFrom: revision.effectiveFrom, diagnostics };
 }
