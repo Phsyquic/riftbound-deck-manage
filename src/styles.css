@@ -734,6 +734,14 @@ main {
   border-top: 1px solid var(--border);
   padding-top: 13px;
 }
+.legality { display: grid; gap: 10px; margin: 18px 0; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
+.legality > div:first-child { display: grid; gap: 3px; }
+.legality h3 { margin: 0; font-size: .9rem; }
+.legality ul { margin: 5px 0 0; padding-left: 20px; }
+.legality li { margin: 4px 0; }
+.legality-legal { border-color: #4e9f72; }
+.legality-illegal { border-color: #d76767; }
+.legality-indeterminate { border-color: #dabb79; }
 .card-actions > button {
   padding: 7px 11px;
   font-size: 0.75rem;

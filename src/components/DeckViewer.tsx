@@ -21,6 +21,7 @@ import { deckToText, download } from "../services/backup";
 import { loadCardImage } from "../services/images";
 import { CardArtwork } from "./CardArtwork";
 import { CardPreview } from "./CardPreview";
+import { DeckLegality } from "./DeckLegality";
 
 function CardDetail({
   entry,
@@ -180,6 +181,7 @@ export function DeckViewer({
         </span>
       </div>
       {deck.notes && <p className="viewer-notes">{deck.notes}</p>}
+      <DeckLegality deck={deck} cards={cards} />
       {message && (
         <p role="status" className="notice success">
           {message}

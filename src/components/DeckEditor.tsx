@@ -10,6 +10,7 @@ import {
 import { exactCard, suggestCards } from "../services/catalog";
 import { sectionIssue } from "../services/parser";
 import { CardPreview } from "./CardPreview";
+import { DeckLegality } from "./DeckLegality";
 function EntryRow({
   entry,
   cards,
@@ -280,10 +281,7 @@ export function DeckEditor({
           <span>Cartas en total</span>
           <strong>{deck.entries.reduce((n, e) => n + e.quantity, 0)}</strong>
         </div>
-        <p className="hint">
-          Se comprueban nombres y tipos de carta. Este MVP no certifica la
-          legalidad del mazo.
-        </p>
+        <DeckLegality deck={deck} cards={cards} />
         {issues.length > 0 && (
           <label className="checkbox">
             <input

@@ -25,6 +25,16 @@ export interface Card {
   text: string;
   imageUrl?: string;
   printingId?: string;
+  /** Optional official legality metadata.  It is intentionally absent for old caches. */
+  canonicalNameId?: string;
+  championTags?: string[];
+  isSignature?: boolean;
+  setCode?: string;
+  collectorNumber?: number;
+  normalCollectorNumber?: boolean;
+  releasedAtByRegion?: Record<string, string>;
+  reprintOfCanonicalNameId?: string;
+  domainException?: { rulesVersion: string; allowedDomains: string[] };
 }
 export interface DeckEntry {
   id: string;
