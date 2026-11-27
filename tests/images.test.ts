@@ -89,6 +89,33 @@ it("las miniaturas pueden consultar solo IndexedDB sin iniciar una descarga", as
   expect((await loadCachedCardImage(url))?.cached).toBe(true);
   expect(fetcher).not.toHaveBeenCalled();
 });
+it("invalida una entrada corrupta y la recupera con una descarga nueva", async () => {
+  const url = "https://images.example/corrupt.png";
+  await db.images.put({ url, blob: new Blob(["not an image"], { type: "text/plain" }) });
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response(new Blob(["image"], { type: "image/png" })),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  await expect(loadCardImage(url)).resolves.toMatchObject({ cached: true });
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect((await db.images.get(url))?.blob.type).toBe("image/png");
+});
+it("reintenta errores transitorios sin duplicar la solicitud compartida", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+    .mockResolvedValue(new Response(new Blob(["image"], { type: "image/png" })));
+  vi.stubGlobal("fetch", fetcher);
+  const url = "https://images.example/retry.png";
+  await Promise.all([loadCardImage(url), loadCardImage(url)]);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+it("no reintenta un error HTTP permanente", async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response("missing", { status: 404 }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(loadCardImage("https://images.example/missing.png")).rejects.toThrow("404");
+  expect(fetcher).toHaveBeenCalledOnce();
+});
 it("usa la URL normal devuelta por RiftHunt y guarda el resultado", async () => {
   const fetcher = vi
     .fn()

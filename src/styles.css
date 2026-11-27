@@ -1703,6 +1703,9 @@ dialog h2 {
   font-size: 0.8125rem;
   font-weight: 400;
 }
+.artwork-placeholder button {
+  font-size: 0.8125rem;
+}
 .quantity-badge {
   position: absolute;
   top: 8px;
