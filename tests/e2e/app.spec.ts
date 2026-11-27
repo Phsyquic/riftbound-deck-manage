@@ -251,6 +251,26 @@ test("importa, exige revisión, persiste, edita, duplica, exporta, restaura y el
     fullPage: true,
   });
 });
+
+test("valida el nombre del mazo al guardar sin deshabilitar el botón", async ({
+  page,
+}) => {
+  await page.route("**/api/catalog", (route) =>
+    route.fulfill({ json: catalog }),
+  );
+  await page.goto("/importar");
+  await page.getByLabel("Decklist", { exact: true }).fill(
+    "Legend\n1 Jinx, Loose Cannon",
+  );
+  await page.getByRole("button", { name: "Revisar importaciÃ³n" }).click();
+  const save = page.getByRole("button", { name: "Guardar mazo", exact: true });
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText("Introduce un nombre para el mazo", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Nombre del mazo")).toBeFocused();
+  await page.getByLabel("Nombre del mazo").fill("Mazo válido");
+  await expect(page.getByText("Introduce un nombre para el mazo", { exact: true })).toHaveCount(0);
+});
 test("OCR real funciona sin ninguna petición externa", async ({
   page,
   request,

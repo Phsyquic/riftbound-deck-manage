@@ -539,7 +539,6 @@ export default function App() {
               </span>
               <h1>
                 {titles[view]}
-                <span className="gold-dot">.</span>
               </h1>
               <p>
                 {view === "library"

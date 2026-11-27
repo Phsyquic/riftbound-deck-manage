@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Plus, Save, Trash2, AlertTriangle } from "lucide-react";
 import {
   SECTIONS,
@@ -125,6 +125,8 @@ export function DeckEditor({
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [nameError, setNameError] = useState("");
+  const nameInput = useRef<HTMLInputElement>(null);
   const issues = deck.entries.filter((e) =>
     sectionIssue(
       e,
@@ -143,6 +145,12 @@ export function DeckEditor({
     setAcknowledged(false);
   }
   async function save() {
+    if (!deck.name.trim()) {
+      setNameError("Introduce un nombre para el mazo");
+      nameInput.current?.focus();
+      return;
+    }
+    setNameError("");
     setBusy(true);
     setError("");
     try {
@@ -243,11 +251,23 @@ export function DeckEditor({
         <label htmlFor="deck-name">Nombre del mazo</label>
         <input
           id="deck-name"
+          ref={nameInput}
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? "deck-name-error" : undefined}
           placeholder="Ej. Jinx · Caos en Zaun"
           maxLength={160}
           value={deck.name}
-          onChange={(e) => setDeck({ ...deck, name: e.target.value })}
+          onChange={(e) => {
+            const name = e.target.value;
+            setDeck({ ...deck, name });
+            if (name.trim()) setNameError("");
+          }}
         />
+        {nameError && (
+          <p id="deck-name-error" className="notice error" role="alert">
+            {nameError}
+          </p>
+        )}
         <label htmlFor="deck-notes">Notas</label>
         <textarea
           id="deck-notes"
@@ -291,7 +311,6 @@ export function DeckEditor({
           className="primary full"
           disabled={
             busy ||
-            !deck.name.trim() ||
             !deck.entries.length ||
             invalid ||
             (issues.length > 0 && !acknowledged)
