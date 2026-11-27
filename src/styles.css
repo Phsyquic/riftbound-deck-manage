@@ -83,6 +83,11 @@ select {
   padding: 11px 12px;
   min-width: 0;
 }
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: #e97070;
+}
 input::placeholder,
 textarea::placeholder {
   color: #7e8695;

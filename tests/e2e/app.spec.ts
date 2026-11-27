@@ -267,8 +267,10 @@ test("valida el nombre del mazo al guardar sin deshabilitar el botón", async ({
   await expect(save).toBeEnabled();
   await save.click();
   await expect(page.getByText("Introduce un nombre para el mazo", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("Nombre del mazo")).toBeFocused();
-  await page.getByLabel("Nombre del mazo").fill("Mazo válido");
+  const name = page.getByLabel("Nombre del mazo");
+  await expect(name).toBeFocused();
+  await expect(name).toHaveCSS("border-color", "rgb(233, 112, 112)");
+  await name.fill("Mazo válido");
   await expect(page.getByText("Introduce un nombre para el mazo", { exact: true })).toHaveCount(0);
 });
 test("OCR real funciona sin ninguna petición externa", async ({
