@@ -148,5 +148,13 @@ export async function updatePassword(
   }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { message: "No se pudo actualizar la contraseña." };
-  return { ok: true, message: "Contraseña actualizada. Ya puedes continuar." };
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+  if (signOutError) {
+    return {
+      message:
+        "La contraseña se actualizó, pero no se pudo cerrar la sesión de recuperación. Cierra la sesión manualmente.",
+    };
+  }
+  revalidatePath("/", "layout");
+  redirect("/cuenta?mensaje=contrasena-actualizada");
 }

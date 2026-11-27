@@ -6,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 const messages: Record<string, string> = {
   "correo-confirmado": "Correo confirmado. Ya puedes usar tu cuenta.",
+  "contrasena-actualizada":
+    "Contraseña actualizada correctamente. Inicia sesión con tu nueva contraseña.",
   "sesion-cerrada": "La sesión se ha cerrado. Tu colección local no se ha modificado.",
   "sesion-caducada": "La sesión ha caducado. Inicia sesión de nuevo.",
 };

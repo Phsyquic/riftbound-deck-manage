@@ -123,10 +123,25 @@ test.describe("Supabase Auth local", () => {
     await page.getByLabel("Nueva contraseña", { exact: true }).fill(newPassword);
     await page.getByLabel("Repite la contraseña").fill(newPassword);
     await page.getByRole("button", { name: "Guardar contraseña" }).click();
-    await expect(page.getByRole("status")).toContainText("Contraseña actualizada");
+    await expect(page).toHaveURL(/\/cuenta\?mensaje=contrasena-actualizada$/);
+    await expect(page.getByRole("status")).toHaveText(
+      "Contraseña actualizada correctamente. Inicia sesión con tu nueva contraseña.",
+    );
+    expect(
+      (await page.context().cookies()).filter((cookie) =>
+        cookie.name.startsWith("sb-"),
+      ),
+    ).toHaveLength(0);
 
     await page.goto("/cuenta/seguridad");
-    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(page).toHaveURL(/\/cuenta\?mensaje=sesion-caducada/);
+    await page.getByLabel("Correo electrónico").fill(email);
+    await page.getByLabel("Contraseña").fill(oldPassword);
+    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    await expect(page.locator(".auth-message[role='alert']")).toHaveText(
+      "Correo o contraseña incorrectos.",
+    );
+
     await page.getByLabel("Correo electrónico").fill(email);
     await page.getByLabel("Contraseña").fill(newPassword);
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
