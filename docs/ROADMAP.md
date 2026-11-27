@@ -20,7 +20,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | D03 | Publicación y verificación remota | GitHub/Actions, Supabase y Preview Vercel aprobados; Auth aprobado por el usuario; matriz desplegada restante y acceso evaluador pendientes; no completada |
 | E04 | Mejoras de interfaz, experiencia de usuario y accesibilidad | Completada y aprobada; Testing PASS, implementaciones `7bd81f7` y `65f6681` |
 | E03 | Optimización y robustez de imágenes y caché | Completada y aprobada; Testing PASS, implementación `33baced` |
-| E01 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E03 |
+| E01 | Correcciones de producto y legalidad | Completada y aprobada; Testing PASS, implementación `c8ff88b` |
 | E02 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E01 |
 | E05 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E02 |
 | E06 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E05 |
@@ -154,3 +154,21 @@ por Vercel Authentication, sin una vía compartida confirmada. Se conserva la
 demo local como alternativa documentada. La autorización de Riot permanece
 pendiente y separada del PASS técnico. En consecuencia, la Fase D sigue
 abierta; E/F y el overlay de cartas no se inician.
+
+## Cierre de E01
+
+Autorización posterior explícita: ejecutar exclusivamente E01 tras E03. El
+parser trata encabezados, Markdown, espacios Unicode, «Campeón» y cantidades
+alternativas sin crear secciones inválidas; las líneas no interpretables se
+conservan para revisión manual. Las fechas se normalizan a ISO UTC, se
+rechazan fechas de calendario imposibles y la ordenación cronológica es
+determinista. Backup, exportación y restauración comparten límites explícitos
+(25 MiB y 1.000 mazos), validan antes de escribir y conservan la transacción
+local; un backup que la aplicación exporta es restaurable.
+
+Testing independiente encontró inicialmente que `Date.parse` aceptaba el 30 de
+febrero. Develop añadió validación ISO-calendario compartida y su regresión.
+Testing emitió **PASS** final: 76 pruebas focalizadas, 133/133 unitarias, lint,
+typecheck, build y `git diff --check` verdes. Implementación `c8ff88b`;
+evidencia `agent-runs/E01.md`. E02 y tareas posteriores permanecen fuera de
+alcance.
