@@ -258,7 +258,10 @@ test("valida el nombre del mazo al guardar sin deshabilitar el botón", async ({
   await page.route("**/api/catalog", (route) =>
     route.fulfill({ json: catalog }),
   );
-  await page.goto("/importar");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Descargar catálogo", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Catálogo descargado");
+  await page.getByRole("button", { name: "Importar mazo", exact: true }).click();
   await page.getByLabel("Decklist", { exact: true }).fill(
     "Legend\n1 Jinx, Loose Cannon",
   );
