@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. En D03 están aprobados el saneamiento y la preparación local, GitHub privado, Actions remoto, Supabase remoto y el Preview protegido de Vercel. El usuario aprueba todo el sistema de autenticación y excluye expresamente nuevas pruebas o cambios de Auth. Siguen pendientes la matriz funcional desplegada no cubierta por esa aprobación y una vía practicable de acceso/demostración para evaluadores. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. Por autorización posterior se completaron exclusivamente E04, E03, E01 y E02; E05 y E06 permanecen fuera de alcance hasta nueva autorización.
+Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. En D03 están aprobados el saneamiento y la preparación local, GitHub privado, Actions remoto, Supabase remoto y el Preview protegido de Vercel. El usuario aprueba todo el sistema de autenticación y excluye expresamente nuevas pruebas o cambios de Auth. Siguen pendientes la matriz funcional desplegada no cubierta por esa aprobación y una vía practicable de acceso/demostración para evaluadores. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. Por autorización posterior se completaron exclusivamente E04, E03, E01, E02 y E05; E06 permanece fuera de alcance hasta nueva autorización.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | E03 | Completada y aprobada | Caché de imágenes robustecida sin cambiar Auth ni flujos de mazos. Testing PASS: 127/127 unitarias, lint, typecheck, build y visor/overlay 1/1. Implementación `33baced`; evidencia en `agent-runs/E03.md`; preview protegida `READY` `dpl_H1dMTFkRVcFkkPfPdjFxRXAZRxXV`. |
 | E01 | Completada y aprobada | Parser, fechas y backups robustecidos. Testing PASS tras una corrección: 133/133 unitarias, lint, typecheck y build verdes. Implementación `c8ff88b`; evidencia `agent-runs/E01.md`; preview protegida `READY` `dpl_JDWBSYRWAeJvxdCGqLSsme6LedWZ`. |
 | E02 | Completada y aprobada | OCR/importación robustecidos: no sobrescribe texto manual, cancelación/timeout cubren bitmap, worker y reconocimiento, y resultados tardíos se descartan. Testing PASS tras dos correcciones: 140/140 unitarias, lint, typecheck, build y 6/6 E2E OCR locales. Implementación `08b1a62`; evidencia `agent-runs/E02.md`; preview protegida `READY` `dpl_HrMVKZ4k3eC3LVF55J3TaEj39voG`. |
+| E05 | Completada y aprobada | Especificación versionada para Standard Constructed 1v1, con fuentes oficiales vigentes, estados legal/ilegal/indeterminable, datos faltantes y matriz E06. Testing PASS tras dos correcciones documentales; evidencia `agent-runs/E05.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
