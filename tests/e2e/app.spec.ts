@@ -262,7 +262,7 @@ test("valida el nombre del mazo al guardar sin deshabilitar el botón", async ({
   await page.getByLabel("Decklist", { exact: true }).fill(
     "Legend\n1 Jinx, Loose Cannon",
   );
-  await page.getByRole("button", { name: "Revisar importaciÃ³n" }).click();
+  await page.getByRole("button", { name: "Revisar importación" }).click();
   const save = page.getByRole("button", { name: "Guardar mazo", exact: true });
   await expect(save).toBeEnabled();
   await save.click();
