@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. En D03 están aprobados el saneamiento y la preparación local, GitHub privado, Actions remoto, Supabase remoto y el Preview protegido de Vercel. El usuario aprueba todo el sistema de autenticación y excluye expresamente nuevas pruebas o cambios de Auth. Siguen pendientes la matriz funcional desplegada no cubierta por esa aprobación y una vía practicable de acceso/demostración para evaluadores. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. Por autorización posterior, inicia la Fase E exclusivamente con E04; el orden aprobado es E04, E03, E01, E02, E05 y E06. E03 y las demás tareas de E/F permanecen fuera de alcance hasta nueva autorización.
+Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. En D03 están aprobados el saneamiento y la preparación local, GitHub privado, Actions remoto, Supabase remoto y el Preview protegido de Vercel. El usuario aprueba todo el sistema de autenticación y excluye expresamente nuevas pruebas o cambios de Auth. Siguen pendientes la matriz funcional desplegada no cubierta por esa aprobación y una vía practicable de acceso/demostración para evaluadores. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. Por autorización posterior se completaron exclusivamente E04 y E03; el orden aprobado continúa con E01, E02, E05 y E06, que permanecen fuera de alcance hasta nueva autorización.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | D02 | Completada y aprobada | Testing PASS independiente desde copia aislada: documentación, enlaces, seguridad y batería completa verificados. Implementación `a189441`; evidencia en `agent-runs/D02.md`. |
 | D03 | Infraestructura remota aprobada; cierre bloqueado | Commit desplegado `5055b56`; Actions `45993290937` SUCCESS; Supabase `ACTIVE_HEALTHY`; Preview Vercel protegido `READY`. Auth queda aprobado por el usuario y no se repetirá. Pendientes: matriz funcional desplegada restante y acceso/demostración para evaluadores. Riot sigue pendiente. Evidencia documental revisada `00e38e8`; registro en `agent-runs/D03.md`. |
 | E04 | Completada y aprobada; complemento PASS | Overlay de cartas y mejoras de interfaz, UX y accesibilidad. Complemento de títulos y validación de nombre aprobado por Testing sobre `214f6ec`; evidencia en `agent-runs/E04-complemento.md`. Preview protegida pendiente de actualizar. No incluye Auth, persistencia, proveedor, E03 ni otras tareas E/F. |
+| E03 | Completada y aprobada | Caché de imágenes robustecida sin cambiar Auth ni flujos de mazos. Testing PASS: 127/127 unitarias, lint, typecheck, build y visor/overlay 1/1. Implementación `33baced`; evidencia en `agent-runs/E03.md`. Preview protegida pendiente de actualizar. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 

@@ -19,7 +19,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | D02 | README, arquitectura, demo y evidencia de agentes | Completada y aprobada; Testing PASS, implementación `a189441` |
 | D03 | Publicación y verificación remota | GitHub/Actions, Supabase y Preview Vercel aprobados; Auth aprobado por el usuario; matriz desplegada restante y acceso evaluador pendientes; no completada |
 | E04 | Mejoras de interfaz, experiencia de usuario y accesibilidad | Completada y aprobada; Testing PASS, implementaciones `7bd81f7` y `65f6681` |
-| E03 | Refactorización general de caché | Pendiente; ejecutar después de E04 |
+| E03 | Optimización y robustez de imágenes y caché | Completada y aprobada; Testing PASS, implementación `33baced` |
 | E01 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E03 |
 | E02 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E01 |
 | E05 | Correcciones de producto y legalidad | Pendiente; ejecutar después de E02 |
