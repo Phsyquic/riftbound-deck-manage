@@ -2,7 +2,7 @@
 
 Riftbound Deck Manager is a Next.js application for importing, reviewing, organizing, and backing up Riftbound TCG decklists. It supports an account-free collection in IndexedDB and, after sign-in, a private Supabase collection protected by server-side identity checks and PostgreSQL Row Level Security (RLS).
 
-This technical-assessment repository demonstrates a reproducible production build, local-first browser features, private remote persistence, automated tests, and a real multi-agent workflow. It is not deployed yet and does not claim to validate competitive deck legality.
+This technical-assessment repository demonstrates a reproducible production build, local-first browser features, private remote persistence, automated tests, and a real multi-agent workflow. A protected Vercel Preview exists, but evaluator access and the remaining deployed matrix are not approved, so remote delivery is not closed. The application does not claim to validate competitive deck legality.
 
 ## Features
 
@@ -114,7 +114,7 @@ Move-Item .env.local.supabase .env.local
 
 Expected: 13/13 E2E and exactly five Supabase-only skips. Tests use temporary Chromium contexts and synthetic `example.invalid` users, never a normal browser profile or personal data.
 
-`.github/workflows/ci.yml` automates this on Linux with Node 24.22.3, Supabase CLI 3.4.0, explicit Chromium installation, two builds, and credential-bearing Supabase output suppressed. D01 reproduced its commands locally; GitHub Actions has not run because the repository is unpublished. Remote CI remains pending D03 and is not claimed green.
+`.github/workflows/ci.yml` automates this on Linux with Node 24.22.3, Supabase CLI 3.4.0, explicit Chromium installation, two builds, and credential-bearing Supabase output suppressed. D01 reproduced its commands locally; D03 later verified GitHub Actions run `45993290937` as successful for commit `5055b565550546d3eccd655d269d1611b72a8844`.
 
 ## Product demo
 
@@ -151,10 +151,10 @@ Unknown synthetic cards remain reviewable rather than being silently replaced; t
 
 ## Limitations and roadmap
 
-- No GitHub publication, Vercel deployment, remote Supabase project/account, public URL, or remote CI run exists yet. D03 remote actions require the owner's authenticated authorization and remain pending.
+- D03 has a private GitHub repository, green remote CI, an active Supabase project and a Vercel Hobby Preview protected by Vercel Authentication. Its immutable URL is <https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app>; evaluator access and the remaining deployed product matrix are not yet approved.
 - Riot authorization is still pending: no written license, app-specific Riot API key or Riot approval has been verified. A technically successful assessment deployment does not change that status, and RiftHunt API permission does not replace Riot authorization.
 - If removal is requested, `NEXT_PUBLIC_CARD_PROVIDER_ENABLED=false` plus a redeploy fails closed for new catalogue and image requests while preserving local decks; see the [D03 delivery runbook](docs/D03_DELIVERY.md).
-- Remote availability is unverified; Supabase flows currently use the local stack.
+- Remote infrastructure availability is verified for D03, but the documented local stack remains the reproducible evaluator path until protected-Preview access and the remaining deployed matrix are approved.
 - There is no bidirectional/offline sync. Transfer is explicit, selective, one-way, and non-destructive.
 - There is no complete sourced competitive-legality validator.
 - OCR targets clear English list text, not card artwork.

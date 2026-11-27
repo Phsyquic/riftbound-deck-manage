@@ -11,35 +11,36 @@ Status: **verified** means an approved record contains independent evidence; **l
 | FAIL → correction → revalidation | Verified | [C04](agent-runs/C04.md), [D01](agent-runs/D01.md) |
 | Testing does not repair reviewed functional code | Verified in records | Role rules and participants/diffs |
 | Local Supabase from reproducible migrations | Verified | [Supabase](SUPABASE.md), 49 pgTAP |
-| Free remote Supabase project operating | D03 pending external auth | Ordered setup and verification in [D03 delivery](D03_DELIVERY.md) |
-| Remote persistence beyond original browser context | Local | C03 second-context E2E; deployed-device check D03 |
+| Free remote Supabase project operating | Verified | `ACTIVE_HEALTHY`; migrations, RLS, policies, RPC and key inventory independently inspected in [D03](agent-runs/D03.md) |
+| Remote persistence beyond original browser context | Local; deployed matrix pending | C03 second-context E2E approved; no equivalent browser run recorded against the current Preview |
 | Ownership, isolation and negative RLS tests | Verified locally | [C04 matrix](agent-runs/C04.md), pgTAP/E2E |
 | Client + server/database structural validation | Verified | Shared validation + SQL limits; legality is excluded |
-| Private delivery of demo credentials | D03 | No remote credentials exist |
-| Synthetic demo data/account | Local; remote D03 | [Demo](DEMO.md), `supabase/seed.sql` |
-| Evaluator-accessible GitHub repository | D03 pending external auth | Private GitHub Free setup prepared; not published |
-| No secrets in files/history/artifacts | Verified locally through D01 | [D01](agent-runs/D01.md); remote artifacts pending |
+| Private delivery of demo credentials | Blocked | No evaluator credential/access channel is recorded; owner credentials must not be shared |
+| Synthetic demo data/account | Local; remote access limited | [Demo](DEMO.md), `supabase/seed.sql`; remote account exists but is not an evaluator handoff |
+| Evaluator-accessible GitHub repository | Limited | Repository is private and published; no evaluator collaborator/access confirmation is recorded |
+| No secrets in files/history/artifacts | Verified | Local sanitation plus Actions and Vercel log inspection in [D03](agent-runs/D03.md) |
 | Non-sensitive `.env.example` | Verified | `.env.example` |
 | CI workflow locally reproduced | Local | `.github/workflows/ci.yml`, [D01](agent-runs/D01.md) |
-| Remote CI green for delivered commit | D03 | No Actions run |
+| Remote CI green for delivered commit | Verified | Run `45993290937` SUCCESS for `5055b565550546d3eccd655d269d1611b72a8844`; required suites passed |
 | Regression/E2E suites approved | Verified at D01 | 90 unit, 49 pgTAP, 18 auth E2E, 13 local + 5 skips |
 | Import/export and local collection preservation | Verified | [C05](agent-runs/C05.md) and E2E |
 | Professional README/architecture/demo | Verified | [README](../README.md), [architecture](ARCHITECTURE.md), [demo](DEMO.md), [D02](agent-runs/D02.md) |
 | Real agent-flow documentation | Verified | [Agent evidence](AGENT_EVIDENCE.md), [D02](agent-runs/D02.md) |
-| Free deployment and definitive URL | D03 pending external auth | Protected-preview approach assessed; no deployment/URL yet |
-| Incognito production access | D03 | Requires deployment |
-| Production login/remote CRUD | D03 | Locally verified only |
-| Production OCR/images | D03 | Verified with local `next start`, not deployed |
-| Free database active before evaluation | D03 | Requires availability check |
+| Free deployment and definitive URL | Verified with access limit | Protected Preview `https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app`, `READY`, no Production/alias/bypass |
+| Incognito production access | Limited | Anonymous request reaches the Vercel SSO gate; evaluator access is not confirmed and no Production deployment exists |
+| Production login/remote CRUD | Partial | Auth is approved by the user and excluded from retest; deployed remote CRUD matrix remains unrecorded |
+| Production OCR/images | Pending deployed matrix | Locally approved; not exercised through the current protected Preview |
+| Free database active before evaluation | Verified | Supabase reported `ACTIVE_HEALTHY` during independent read-only review |
 | Final mobile/desktop/keyboard review | Later/final delivery | Desktop automation and selected accessibility exist; full review not claimed |
 | Drafts not presented as legal decks | Verified | UI/docs preserve review status; legality validator remains future work |
 | Riot license / app-specific API key | Pending, separate from technical delivery | None verified and no Riot approval claimed; see [legal status](LEGAL.md) |
-| OCR third-party licenses | Local; D03 review pending | [Notices](../THIRD_PARTY_NOTICES.md) copied beside generated OCR resources |
-| RiftHunt access terms | Local; D03 review pending | Fixed same-origin handlers, daily shared cache, identifying User-Agent and defensive limits |
+| OCR third-party licenses | Verified | [Notices](../THIRD_PARTY_NOTICES.md), 20/20 resources and notices approved during D03 sanitation |
+| RiftHunt access terms | Verified technically; Riot pending | Fixed same-origin handlers, daily shared cache, identifying User-Agent and defensive limits approved; no Riot authorization inferred |
 
 ## Executed, inspected, pending
 
 - **Executed independently in D02:** isolated `npm ci`, lint, typecheck, 90 unit tests, two production builds, 49 pgTAP, 18 authenticated E2E, 13 local E2E and five justified skips.
 - **Inspected and approved during D02:** commands, routes/services/configuration, architecture boundaries, demo steps, agent configs/records, references, links, hashes and absence of secrets/PII.
-- **D03 local preparation:** history/privacy sanitation is approved; the provider-withdrawal switch and ordered remote runbook await independent review.
-- **Pending external execution:** GitHub publication, remote Actions, Supabase/Vercel authentication and deployed checks require the owner's authenticated authorization. Riot authorization remains a separate pending legal status.
+- **D03 remote infrastructure:** GitHub private, Actions run `45993290937`, Supabase and the protected Vercel Preview are independently verified for commit `5055b565550546d3eccd655d269d1611b72a8844`.
+- **Auth boundary:** the user approves registration, login, logout, recovery and redirects; these flows must not be repeated or modified. This is a user acceptance, not a newly executed Testing run.
+- **Blocking delivery remainder:** the non-Auth deployed matrix and a workable evaluator-access/demo route remain unverified. Riot authorization remains a separate pending legal status. D03 and Phase D stay open; E/F and the card overlay are not started.

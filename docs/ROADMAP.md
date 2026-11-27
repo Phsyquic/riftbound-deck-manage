@@ -17,7 +17,7 @@ Referencia de alcance: `AUDITORIA_Y_PLAN_RIFTBOUND.txt`. Estado y bloqueos: `PRO
 | C05 | Vinculación, transferencia y migración de datos | Completada y aprobada; Testing PASS, implementación `8d8e542` |
 | D01 | E2E contra build de producción y automatización CI | Completada y aprobada; Testing PASS, implementación `0b644e5`, corrección `b6d2a4d` |
 | D02 | README, arquitectura, demo y evidencia de agentes | Completada y aprobada; Testing PASS, implementación `a189441` |
-| D03 | Publicación y verificación remota | Saneamiento y preparación local aprobados; ejecución remota autenticada pendiente; no completada |
+| D03 | Publicación y verificación remota | GitHub/Actions, Supabase y Preview Vercel aprobados; Auth aprobado por el usuario; matriz desplegada restante y acceso evaluador pendientes; no completada |
 | E01–E06 | Correcciones de producto y legalidad | No autorizada |
 | F01–F04 | Diferenciación y evolución opcional | No autorizada |
 
@@ -130,5 +130,22 @@ legal pendiente. La preparación local del interruptor reversible del proveedor,
 el runbook de servicios gratuitos y la opción de preview restringido obtuvo
 Testing **PASS** en el segundo ciclo (97 unitarios, lint, typecheck, ambos
 builds, 503 no cacheable y cero solicitudes remotas con el proveedor apagado).
-GitHub/Actions, Supabase remoto, Vercel y la matriz desplegada siguen pendientes
-de autenticación y ejecución; D03 no está completada y E/F no se inician.
+En ese punto GitHub/Actions, Supabase remoto, Vercel y la matriz desplegada
+seguían pendientes. Su ejecución posterior se reconcilia en el estado de cierre
+siguiente; D03 no se completa por adelantado y E/F no se inician.
+
+## Estado de cierre D03 y Fase D — 2026-11-27
+
+La infraestructura remota del commit
+`5055b565550546d3eccd655d269d1611b72a8844` está aprobada: repositorio GitHub
+privado, Actions run `45993290937` verde, Supabase `ACTIVE_HEALTHY` y Preview
+Vercel protegido `READY` en
+`https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app`.
+El usuario aprueba Auth completo y ordena no repetirlo ni modificarlo.
+
+D03 no puede cerrarse todavía porque la matriz funcional desplegada restante
+no está acreditada en ese Preview y el acceso de evaluadores continúa limitado
+por Vercel Authentication, sin una vía compartida confirmada. Se conserva la
+demo local como alternativa documentada. La autorización de Riot permanece
+pendiente y separada del PASS técnico. En consecuencia, la Fase D sigue
+abierta; E/F y el overlay de cartas no se inician.

@@ -181,3 +181,31 @@ good commit. Database migrations have no automatic down migration: take the
 platform backup/export appropriate to the Free plan before remote changes and
 use a reviewed forward corrective migration. Never run a destructive remote
 reset. Document timestamps, actor, deployment SHA and observed result.
+
+## Delivery status recorded on 2026-11-27
+
+This runbook has been partially executed:
+
+- private repository: <https://github.com/Phsyquic/riftbound-deck-manage>;
+- delivered commit: `5055b565550546d3eccd655d269d1611b72a8844`;
+- GitHub Actions run `45993290937`: `completed/success`, with all required
+  suites green;
+- Supabase: `ACTIVE_HEALTHY`; four migrations, RLS/policies and both
+  `SECURITY INVOKER` RPCs retained; one modern publishable key and no secret
+  key in the application inventory;
+- protected immutable Vercel Preview:
+  <https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app>,
+  deployment `dpl_9SXGT7yVipozM7HqeTpoo9Ljay8z`, `READY`, with no Production
+  target, alias, bypass or Git integration.
+
+The user has explicitly accepted registration, sign-in, sign-out, password
+recovery and redirects. Do not rerun or change those flows. This acceptance
+removes the owner-interaction Auth blocker but is not presented as a new
+independent browser run.
+
+Delivery is still blocked by the remaining non-Auth deployed matrix and by
+evaluator access: the Preview is behind Vercel Authentication and no usable
+evaluator share/access path is recorded. The local demo remains available for
+screen sharing, but that is not equivalent to an evaluator-accessible remote
+delivery. Riot written authorization or an app-specific key also remains
+pending and must not be inferred from technical infrastructure status.

@@ -71,6 +71,17 @@ Approved baseline: 49/49 pgTAP and 18/18 authenticated E2E. `auth.spec.ts` cover
 
 Stop Next with Ctrl+C, delete the synthetic download, run `supabase stop --no-backup`, remove `.env.local` in a disposable copy, and delete only the disposable browser profile. Never clear a normal profile containing a real local collection.
 
-## Remote demo account: pending D03
+## Remote demo status
 
-D02 creates no remote Supabase project/account, credential, GitHub repository or Vercel deployment. After explicit D03 authorization, a future demo must apply reviewed migrations to a dedicated project, create only synthetic account/data, transmit its password privately (never through Git), configure only public runtime values, and verify the deployed URL from an external/incognito session. There is currently no remote demo account or public URL.
+D03 now has a private GitHub repository, an active remote Supabase project and
+a protected immutable Vercel Preview at
+<https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app> for
+commit `5055b565550546d3eccd655d269d1611b72a8844`. The URL reaches Vercel
+Authentication when opened anonymously; no evaluator access path or private
+demo-credential handoff is recorded. Do not share owner credentials.
+
+The user has approved all Auth flows and they must not be repeated or changed.
+The remaining deployed product matrix has not been recorded against this
+Preview, so the local synthetic-data walkthrough above remains the supported
+demonstration fallback. Riot authorization remains pending; neither the remote
+infrastructure nor a screen share implies Riot approval.

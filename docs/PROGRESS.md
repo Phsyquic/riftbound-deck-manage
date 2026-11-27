@@ -2,7 +2,7 @@
 
 ## Alcance vigente
 
-Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. D03 tiene aprobados el saneamiento y la preparación local para entrega; GitHub, Actions, Supabase remoto, Vercel y la verificación desplegada están autorizados pero pendientes de autenticación y ejecución. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. D03 no está completada y E/F no están autorizadas.
+Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y aprobadas. En D03 están aprobados el saneamiento y la preparación local, GitHub privado, Actions remoto, Supabase remoto y el Preview protegido de Vercel. El usuario aprueba todo el sistema de autenticación y excluye expresamente nuevas pruebas o cambios de Auth. Siguen pendientes la matriz funcional desplegada no cubierta por esa aprobación y una vía practicable de acceso/demostración para evaluadores. La autorización de Riot continúa pendiente y separada del cumplimiento técnico. D03 y la Fase D no están cerradas; E/F no están autorizadas.
 
 | Tarea | Estado | Evidencia / siguiente paso |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Fases A, B y C están completadas y aprobadas. D01 y D02 están completadas y ap
 | C05 | Completada y aprobada | Testing independiente PASS: 90/90 unitarios, 18/18 E2E locales autenticados, 13/13 E2E locales y 49/49 pgTAP. Implementación `8d8e542`; evidencia en `agent-runs/C05.md`. |
 | D01 | Completada y aprobada | Testing PASS tras dos ciclos: build real, Chromium administrado, 90/90 unitarios, 49/49 pgTAP, 18/18 E2E autenticados y 13/13 locales con 5 omisiones. Implementación `0b644e5`; corrección `b6d2a4d`; evidencia en `agent-runs/D01.md`. |
 | D02 | Completada y aprobada | Testing PASS independiente desde copia aislada: documentación, enlaces, seguridad y batería completa verificados. Implementación `a189441`; evidencia en `agent-runs/D02.md`. |
-| D03 | Preparación local validada; ejecución remota pendiente | Saneamiento aprobado y continuación con Testing PASS tras corregir un fallback remoto: 97 unitarios, lint, typecheck, builds habilitado/deshabilitado, 503 `no-store` y cero solicitudes externas al retirar el proveedor. Runbook gratuito y estado legal pendiente documentados. GitHub/Actions, Supabase, Vercel y matriz desplegada requieren autenticación. Evidencia en `agent-runs/D03.md`. |
+| D03 | Infraestructura remota aprobada; cierre bloqueado | Commit desplegado `5055b56`; Actions `45993290937` SUCCESS; Supabase `ACTIVE_HEALTHY`; Preview Vercel protegido `READY`. Auth queda aprobado por el usuario y no se repetirá. Pendientes: matriz funcional desplegada restante y acceso/demostración para evaluadores. Riot sigue pendiente. Evidencia en `agent-runs/D03.md`. |
 
 Los subagentes de arranque de A01 fueron procesos reales, distintos de los agentes personalizados. En la sesión reanudada se invocaron los roles nativos `develop` y `testing`; ambos confirmaron sus marcadores desde las instrucciones efectivas antes de leer archivos.
 
@@ -174,3 +174,33 @@ publicado todavía ningún repositorio, proyecto Supabase o despliegue Vercel, y
 no se declara CI remoto verde. Esas operaciones requieren las autenticaciones
 del propietario. La autorización de Riot sigue pendiente; un futuro PASS
 técnico no implica aprobación legal. E/F no se han iniciado.
+
+## D03 — estado residual de cierre (2026-11-27)
+
+Testing verificó por lectura la infraestructura del commit
+`5055b565550546d3eccd655d269d1611b72a8844`: GitHub Actions run
+`45993290937` terminó `completed/success` con 123 unitarios, 49 pgTAP, 18 E2E
+autenticados y 13 E2E locales con cinco omisiones esperadas; el repositorio
+permanece privado y con permisos Actions de solo lectura. Supabase continúa
+`ACTIVE_HEALTHY`, con cuatro migraciones, ocho policies, RLS en ambas tablas,
+dos RPC `SECURITY INVOKER`, una clave publicable moderna y cero claves secretas.
+Vercel sirve el Preview inmutable protegido
+`https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app`,
+deployment `dpl_9SXGT7yVipozM7HqeTpoo9Ljay8z`, `READY`, sin Production, alias,
+bypass ni integración Git.
+
+El usuario aprobó expresamente registro, inicio y cierre de sesión,
+recuperación de contraseña y redirecciones. Esa aprobación levanta el bloqueo
+owner de Auth registrado por Testing y prohíbe repetir o modificar esos flujos;
+no se presenta como una nueva ejecución independiente. Siguen sin evidencia
+en el Preview actual los demás puntos de la matriz desplegada (catálogo,
+imágenes/OCR, colección local/remota, aislamiento/transferencia, navegación y
+revisión responsive/teclado) y no hay una vía de acceso para evaluadores
+confirmada fuera de la cuenta owner de Vercel. La demo local continúa
+documentada como alternativa, pero no sustituye una entrega remota accesible.
+
+Por estos criterios bloqueantes, D03 y la Fase D permanecen abiertas. La
+autorización escrita o clave específica de Riot continúa pendiente y debe
+mantenerse visible; no invalida la infraestructura técnica ya aprobada, pero
+impide afirmar autorización legal. No se han iniciado E/F ni el overlay de
+cartas.
