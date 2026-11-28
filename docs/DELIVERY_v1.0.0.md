@@ -56,22 +56,48 @@ owner. Before sending the assessment, the owner must confirm a successful CI
 run for the final committed v1.0.0 SHA; no test has been run by this document
 preparation.
 
+## Decisions requiring owner authorization before publication
+
+The requested delivery calls for an evaluator-accessible Production URL in an
+incognito browser, with no Vercel Authentication. This is a different posture
+from the existing protected Preview and makes the application reachable by the
+public internet. Choose and record all of the following before any publication:
+
+1. **Repository access:** make the repository public, or keep it private and
+   invite each named Speed Paradigm evaluator as a read-only collaborator. The
+   latter is the least-public option; either one satisfies evaluator access
+   only after the evaluator confirms it.
+2. **Production deployment:** promote the exact CI-green v1.0.0 SHA to Vercel
+   Production, remove/disable Vercel Authentication for the Production URL,
+   and confirm that no other deployment-protection rule intercepts an
+   incognito request. The existing protected Preview cannot satisfy this
+   requirement.
+3. **Card provider:** retain `NEXT_PUBLIC_CARD_PROVIDER_ENABLED=true` only if
+   the owner accepts the recorded pending-Riot risk. Otherwise deploy with it
+   set to `false`: the application and stored local decks remain usable, while
+   new catalogue and image retrieval is disabled. This reversible switch is
+   not a substitute for Riot authorization.
+4. **Evaluation account:** authorize creation of one dedicated Supabase Auth
+   account with a non-personal mailbox, a unique password, and synthetic decks
+   only. Deliver its credentials through a password manager or another
+   separately agreed secure channel, never through Git, Vercel variables,
+   commits, CI logs, or this document.
+
 ## Pending owner actions — do not execute without authorization
 
-1. **Private-repository access:** invite the named evaluator as a GitHub
-   collaborator (least privilege), confirm acceptance, and provide the
-   repository URL. Do not make the repository public without explicit owner
-   authorization.
+1. **Repository access:** apply the recorded public-versus-private decision;
+   if private, invite the named evaluator as a GitHub collaborator (least
+   privilege), confirm acceptance, and provide the repository URL.
 2. **Synthetic evaluation account:** provision a dedicated remote account only
    after confirming the approved Supabase project and evaluation window. Use a
    unique non-personal mailbox and synthetic decks; share credentials only out
    of band. No credentials, password, personal account, or evaluator account
    are recorded here.
-3. **Definitive Vercel production:** follow the prepared
-   [D03 runbook](D03_DELIVERY.md), using the exact CI-green final SHA. This
-   requires owner login, Preview/Production environment review, deployment
-   decision, and a confirmed evaluator access path. It must not be done merely
-   by sharing the current protected Preview.
+3. **Definitive Vercel production:** follow the applicable production steps in
+   the [D03 runbook](D03_DELIVERY.md), using the exact CI-green final SHA. It
+   requires owner login, Production environment review, removal of Vercel
+   Authentication for that production URL, and an incognito verification. It
+   must not be done merely by sharing the current protected Preview.
 4. **Visibility/publication:** any public repository, public deployment,
    Production alias/custom domain, protection change, bypass link, evaluator
    invitation, or external credential sharing requires owner authorization.

@@ -16,7 +16,7 @@ Status: **verified** means an approved record contains independent evidence; **l
 | Ownership, isolation and negative RLS tests | Verified locally | [C04 matrix](agent-runs/C04.md), pgTAP/E2E |
 | Client + server/database structural validation | Verified | Shared validation + SQL limits; legality is excluded |
 | Private delivery of demo credentials | Blocked | No evaluator credential/access channel is recorded; owner credentials must not be shared |
-| Synthetic demo data/account | Local; remote access limited | [Demo](DEMO.md), `supabase/seed.sql`; remote account exists but is not an evaluator handoff |
+| Synthetic demo data/account | Blocked | [Demo](DEMO.md) and `supabase/seed.sql` provide the synthetic-data procedure; no dedicated evaluator account or credential handoff is recorded |
 | Evaluator-accessible GitHub repository | Limited | Repository is private and published; no evaluator collaborator/access confirmation is recorded |
 | No secrets in files/history/artifacts | Verified | Local sanitation plus Actions and Vercel log inspection in [D03](agent-runs/D03.md) |
 | Non-sensitive `.env.example` | Verified | `.env.example` |
@@ -26,8 +26,8 @@ Status: **verified** means an approved record contains independent evidence; **l
 | Import/export and local collection preservation | Verified | [C05](agent-runs/C05.md) and E2E |
 | Professional README/architecture/demo | Verified | [README](../README.md), [architecture](ARCHITECTURE.md), [demo](DEMO.md), [D02](agent-runs/D02.md) |
 | Real agent-flow documentation | Verified | [Agent evidence](AGENT_EVIDENCE.md), [D02](agent-runs/D02.md) |
-| Free deployment and definitive URL | Verified with access limit | Protected Preview `https://riftbound-deck-manage-rlmeurtko-phsyquics-projects.vercel.app`, `READY`, no Production/alias/bypass |
-| Incognito production access | Limited | Anonymous request reaches the Vercel SSO gate; evaluator access is not confirmed and no Production deployment exists |
+| Free deployment and definitive URL | Blocked | Only a protected Preview is recorded; no public Production URL or alias exists |
+| Incognito production access | Blocked | The requested delivery requires a Production URL with Vercel Authentication disabled and a fresh-incognito check after authorized publication |
 | Production login/remote CRUD | Partial | Auth is approved by the user and excluded from retest; deployed remote CRUD matrix remains unrecorded |
 | Production OCR/images | Pending deployed matrix | Locally approved; not exercised through the current protected Preview |
 | Free database active before evaluation | Verified | Supabase reported `ACTIVE_HEALTHY` during independent read-only review |
