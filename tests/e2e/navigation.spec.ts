@@ -56,17 +56,17 @@ test("expone rutas directas para biblioteca, importación y creación manual", a
   await page.goto("/biblioteca");
   await expect(page).toHaveURL(/\/biblioteca$/);
   await expect(
-    page.getByRole("heading", { name: "Mi biblioteca." }),
+    page.getByRole("heading", { name: "Mi biblioteca" }),
   ).toBeVisible();
 
   await page.goto("/importar");
   await expect(
-    page.getByRole("heading", { name: "Importar decklist." }),
+    page.getByRole("heading", { name: "Importar decklist" }),
   ).toBeVisible();
 
   await page.goto("/mazos/nuevo");
   await expect(
-    page.getByRole("heading", { name: "Revisar mazo." }),
+    page.getByRole("heading", { name: "Revisar mazo" }),
   ).toBeVisible();
   await expect(page.getByLabel("Nombre del mazo")).toBeVisible();
 });
@@ -78,7 +78,7 @@ test("abre y recarga detalle y edición por identificador y resuelve ids inexist
 
   await page.goto("/mazos/route-deck");
   await expect(
-    page.getByRole("heading", { name: "Mazo con ruta." }),
+    page.getByRole("heading", { name: "Mazo con ruta" }),
   ).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/\/mazos\/route-deck$/);
