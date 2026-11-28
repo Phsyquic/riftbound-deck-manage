@@ -115,7 +115,12 @@ Before the owner sends the assessment, record in the delivery message:
 
 1. final v1.0.0 commit SHA and its successful CI run URL;
 2. repository access confirmation for the named evaluator;
-3. either confirmed protected-preview access plus the completed deployed
-   matrix, or the agreed local/demo route and its limitation;
-4. dedicated synthetic-account handoff channel, if remote login is required;
+3. the public Vercel Production URL for the final SHA, confirmation that it
+   has no Vercel Authentication or other deployment gate, and a successful
+   fresh-incognito check of the completed deployed matrix;
+4. dedicated synthetic-account handoff channel and confirmation that the
+   evaluator can sign in with it;
 5. the continuing Riot-pending legal status.
+
+A protected Preview or a local/demo route may support troubleshooting, but is
+not a substitute for this definitive-delivery requirement.
